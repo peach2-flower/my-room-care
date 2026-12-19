@@ -14,6 +14,8 @@
       --accent: #4f7a68;
       --accent-soft: #e3eee8;
       --warn: #b5654d;
+      --gold: #b8862d;
+      --rare: #5c6bc0;
       --border: #e5ddd0;
       --radius: 16px;
     }
@@ -23,21 +25,23 @@
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
       background: var(--bg);
       color: var(--ink);
-      padding-bottom: 84px;
+      padding-bottom: 88px;
     }
     header {
       position: sticky;
       top: 0;
       z-index: 10;
-      background: rgba(245, 239, 230, 0.92);
+      background: rgba(245, 239, 230, 0.94);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border);
       padding: 12px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
     }
     h1 { font-size: 1.05rem; margin: 0; }
+    .date-sub { font-size: 0.8rem; color: var(--muted); }
     .points-badge {
       background: var(--accent);
       color: #fff;
@@ -45,8 +49,9 @@
       padding: 6px 12px;
       border-radius: 999px;
       font-size: 0.9rem;
+      white-space: nowrap;
     }
-    main { max-width: 640px; margin: 0 auto; padding: 14px; display: grid; gap: 14px; }
+    main { max-width: 680px; margin: 0 auto; padding: 14px; display: grid; gap: 14px; }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -54,7 +59,7 @@
       padding: 14px;
     }
     .card h2 { font-size: 0.98rem; margin: 0 0 10px; }
-    .muted { color: var(--muted); font-size: 0.85rem; }
+    .muted { color: var(--muted); font-size: 0.84rem; }
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     button, input, select {
       font: inherit;
@@ -65,18 +70,33 @@
       color: var(--ink);
     }
     button { cursor: pointer; font-weight: 600; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
     button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    button.gold { background: var(--gold); color: #fff; border-color: var(--gold); }
     button.soft { background: var(--accent-soft); color: var(--ink); border-color: transparent; }
     button.danger { background: #fff3f0; color: var(--warn); border-color: #f0cfc6; }
     .mood-btn { flex: 1; min-width: 92px; padding: 12px 8px; text-align: center; }
     .mood-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-    .coping-box {
-      background: var(--accent-soft);
+    .coping-card-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
       border-radius: 12px;
-      padding: 12px;
-      margin-top: 10px;
-      font-weight: 600;
+      background: var(--accent-soft);
+      margin-top: 8px;
     }
+    .coping-card-item input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent); }
+    .tag {
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 700;
+      display: inline-block;
+    }
+    .tag-n { background: #ece8e1; color: #555; }
+    .tag-r { background: #e8eaf6; color: var(--rare); }
+    .tag-ssr { background: #fff3d6; color: #8a5a00; }
     .task-item {
       display: flex;
       align-items: center;
@@ -91,35 +111,76 @@
     .task-due { font-size: 0.8rem; color: var(--muted); }
     .room-stage {
       position: relative;
-      height: 220px;
+      height: 240px;
       border-radius: 14px;
-      background: linear-gradient(180deg, #efe6d8 0%, #efe6d8 64%, #d6c3a5 64%, #cbb492 100%);
+      background: linear-gradient(180deg, #efe6d8 0%, #efe6d8 66%, #d6c3a5 66%, #cbb492 100%);
       border: 1px solid var(--border);
       overflow: hidden;
-      padding: 12px;
     }
     .slot {
       position: absolute;
       padding: 6px 10px;
       border-radius: 12px;
-      background: rgba(255,253,249,0.92);
+      background: rgba(255,253,249,0.94);
       border: 1px solid var(--border);
-      font-size: 0.88rem;
-      font-weight: 600;
+      font-size: 0.82rem;
+      font-weight: 700;
+      max-width: 44%;
     }
-    .slot-wall { top: 18px; left: 16px; }
-    .slot-light { top: 18px; right: 16px; }
-    .slot-desk { bottom: 26px; left: 50%; transform: translateX(-50%); }
-    .slot-plant { bottom: 22px; right: 18px; }
-    .shop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
-    .item-card { border: 1px solid var(--border); border-radius: 12px; padding: 10px; background: #fff; }
+    .slot-wall { top: 16px; left: 14px; }
+    .slot-light { top: 16px; right: 14px; }
+    .slot-souvenir { top: 84px; left: 14px; }
+    .slot-shelf { top: 84px; right: 14px; }
+    .slot-desk { bottom: 24px; left: 50%; transform: translateX(-50%); }
+    .slot-plant { bottom: 20px; right: 14px; }
+    .gacha-result {
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px dashed var(--gold);
+      background: #fffaf0;
+    }
+    .inv-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 8px;
+      max-height: 320px;
+      overflow: auto;
+    }
+    .inv-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px;
+      background: #fff;
+      font-size: 0.82rem;
+    }
+    .inv-item.equipped { border-color: var(--accent); background: var(--accent-soft); }
+    .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      text-align: center;
+      font-size: 0.78rem;
+    }
+    .cal-dow { color: var(--muted); font-weight: 700; padding: 4px 0; }
+    .cal-day {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 2px;
+      background: #fff;
+      min-height: 44px;
+    }
+    .cal-day.today { border-color: var(--accent); font-weight: 700; }
     .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .stat { background: var(--accent-soft); border-radius: 12px; padding: 10px; }
     .stat strong { display: block; font-size: 1.25rem; }
+    .log-row { padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 0.85rem; }
+    .log-row:last-child { border-bottom: none; }
     .toast {
       position: fixed;
       left: 50%;
-      bottom: 78px;
+      bottom: 82px;
       transform: translateX(-50%);
       background: #2c2a27;
       color: #fff;
@@ -155,7 +216,10 @@
 </head>
 <body>
   <header>
-    <h1>My Room Care</h1>
+    <div>
+      <h1>My Room Care</h1>
+      <div class="date-sub" id="headerDate"></div>
+    </div>
     <div class="points-badge" id="pointsBadge">0 pt</div>
   </header>
 
@@ -163,17 +227,20 @@
     <!-- 1. 今日 -->
     <section id="tab-today" class="tab">
       <div class="card">
-        <h2>今日の気分チェック（1日1回 +10pt）</h2>
-        <div class="row">
+        <div class="row" style="justify-content: space-between;">
+          <h2 style="margin:0;">今日の気分チェック（1日1回 +10pt）</h2>
+          <span class="muted" id="firstCopingBadge"></span>
+        </div>
+        <div class="row" style="margin-top:8px;">
           <button class="mood-btn" data-mood="low">🌧️ 低め</button>
           <button class="mood-btn" data-mood="mid">🌤️ ふつう</button>
           <button class="mood-btn" data-mood="high">☀️ いい感じ</button>
         </div>
-        <div class="coping-box" id="copingText">気分を選ぶと、おすすめコーピングが出ます</div>
-        <div class="row" style="margin-top: 8px;">
-          <button class="soft" id="rerollBtn">別の案にする</button>
-          <button class="soft" id="doneCopingBtn">やった！（+5pt）</button>
+        <div class="row" style="margin-top:10px; justify-content: space-between;">
+          <span class="muted">おすすめコーピング（3つ・同日同一ptは1回まで）</span>
+          <button class="soft" id="rerollBtn" style="padding:6px 10px;">3つ引き直す</button>
         </div>
+        <div id="copingCandidates"></div>
       </div>
 
       <div class="card">
@@ -197,22 +264,46 @@
     <!-- 2. 部屋 -->
     <section id="tab-room" class="tab hidden">
       <div class="card">
-        <h2>インテリアモード</h2>
+        <h2>インテリアモード（SVGフレーム＋スロット配置）</h2>
         <div class="room-stage">
-          <div class="slot slot-wall" id="slot-wall">🖼️ 壁：なし</div>
-          <div class="slot slot-light" id="slot-light">💡 明かり：なし</div>
-          <div class="slot slot-desk" id="slot-desk">🪑 机：なし</div>
-          <div class="slot slot-plant" id="slot-plant">🌱 植物：なし</div>
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0.35;">
+            <rect x="6" y="8" width="28" height="22" rx="3" fill="none" stroke="#8b7d6b" stroke-dasharray="2 2"/>
+            <circle cx="84" cy="18" r="8" fill="#ffe699"/>
+            <rect x="30" y="72" width="40" height="16" rx="2" fill="#b89872"/>
+          </svg>
+          <div class="slot slot-wall" id="slot-wall">壁：なし</div>
+          <div class="slot slot-light" id="slot-light">明かり：なし</div>
+          <div class="slot slot-souvenir" id="slot-souvenir">お土産：なし</div>
+          <div class="slot slot-shelf" id="slot-shelf">棚：なし</div>
+          <div class="slot slot-desk" id="slot-desk">机：なし</div>
+          <div class="slot slot-plant" id="slot-plant">植物：なし</div>
         </div>
-        <p class="muted" style="margin-top:8px;">所持アイテムをタップすると配置／外すを切り替えられます。</p>
       </div>
+
       <div class="card">
-        <h2>家具ショップ</h2>
-        <div class="shop-grid" id="shopGrid"></div>
+        <h2>家具ガチャ（1回 30pt／重複時は+5pt変換）</h2>
+        <div class="row">
+          <button class="gold" id="gachaOneBtn">ガチャを1回引く（30pt）</button>
+          <span class="muted">全50種（N 60% / R 28% / お土産SSR 12%）</span>
+        </div>
+        <div class="gacha-result hidden" id="gachaResult"></div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content: space-between;">
+          <h2 style="margin:0;" id="invTitle">獲得済み家具一覧</h2>
+          <select id="invFilter">
+            <option value="all">すべて</option>
+            <option value="SSR">お土産・SSR</option>
+            <option value="R">レア(R)</option>
+            <option value="N">ノーマル(N)</option>
+          </select>
+        </div>
+        <div class="inv-grid" id="invGrid" style="margin-top:10px;"></div>
       </div>
     </section>
 
-    <!-- 3. コーピング -->
+    <!-- 3. コーピング＆ログ -->
     <section id="tab-coping" class="tab hidden">
       <div class="card">
         <h2>コーピングを追加</h2>
@@ -230,17 +321,28 @@
         <h2>登録済みコーピング</h2>
         <div id="copingList"></div>
       </div>
+      <div class="card">
+        <h2>完了したコーピングログ</h2>
+        <div id="copingLogsList"></div>
+      </div>
     </section>
 
-    <!-- 4. 比較・設定 -->
+    <!-- 4. カレンダー・比較・設定 -->
     <section id="tab-stats" class="tab hidden">
+      <div class="card">
+        <div class="cal-header">
+          <button class="soft" id="prevMonthBtn">◀</button>
+          <strong id="calMonthLabel"></strong>
+          <button class="soft" id="nextMonthBtn">▶</button>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+      </div>
       <div class="card">
         <h2>日ごと・週ごとの比較</h2>
         <div class="compare-grid" id="compareGrid"></div>
       </div>
       <div class="card">
-        <h2>プライバシー＆データ管理</h2>
-        <p class="muted">外部通信・サーバー送信・トラッキングは一切ありません。データは端末のブラウザ内にのみ保存されます。</p>
+        <h2>バックアップ＆削除</h2>
         <div class="row">
           <button class="soft" id="exportBtn">JSONバックアップ</button>
           <button class="soft" id="importBtn">JSON復元</button>
@@ -255,54 +357,101 @@
 
   <nav class="bottom">
     <button class="active" data-tab="today">今日</button>
-    <button data-tab="room">部屋</button>
+    <button data-tab="room">部屋・ガチャ</button>
     <button data-tab="coping">コーピング</button>
-    <button data-tab="stats">比較・設定</button>
+    <button data-tab="stats">カレンダー</button>
   </nav>
 
   <script>
     const STORAGE_KEY = "my_room_care_v1";
-    const SHOP_ITEMS = [
-      { id: "poster", slot: "wall", label: "🖼️ アートポスター", cost: 30 },
-      { id: "lamp", slot: "light", label: "💡 暖色スタンド", cost: 50 },
-      { id: "desk", slot: "desk", label: "🪑 木のデスク", cost: 70 },
-      { id: "plant", slot: "plant", label: "🌱 モンステラ", cost: 40 },
-    ];
     const MOOD_LABEL = { low: "低め", mid: "ふつう", high: "いい感じ" };
+    const MOOD_EMOJI = { low: "🌧️", mid: "🌤️", high: "☀️" };
+    const SLOT_LABEL = {
+      wall: "壁", light: "明かり", souvenir: "お土産",
+      shelf: "棚", desk: "机", plant: "植物"
+    };
+    const FIRST_COPING_MULTIPLIER = 2; // 1日1回目のコーピングは2倍
+
+    // 家具50種を生成（N:30, R:14, お土産SSR:6）
+    const FURNITURE_CATALOG = (() => {
+      const list = [];
+      const nNames = [
+        ["wall", "白壁ポスター"], ["wall", "コルクボード"], ["wall", "小さな時計"], ["wall", "ファブリック"], ["wall", "木製ミラー"],
+        ["light", "卓上ライト"], ["light", "クリップライト"], ["light", "キャンドル風"], ["light", "豆電球"], ["light", "紙ランプ"],
+        ["desk", "シンプル机"], ["desk", "折りたたみ机"], ["desk", "パイン材机"], ["desk", "学習机"], ["desk", "ローテーブル"],
+        ["plant", "サボテン"], ["plant", "ポトス"], ["plant", "多肉鉢"], ["plant", "アイビー"], ["plant", "ハーブ鉢"],
+        ["shelf", "文庫ラック"], ["shelf", "壁掛け棚"], ["shelf", "かご収納"], ["shelf", "CDスタンド"], ["shelf", "小物トレイ"],
+        ["souvenir", "貝殻トレイ"], ["souvenir", "旅のしおり"], ["souvenir", "切手フレーム"], ["souvenir", "絵はがき"], ["souvenir", "マグネット"]
+      ];
+      nNames.forEach(([slot, name], i) => list.push({ id: `n_${i}`, slot, rarity: "N", icon: "🪵", name }));
+
+      const rNames = [
+        ["wall", "油絵フレーム"], ["wall", "星空タペストリー"], ["wall", "真鍮フック"],
+        ["light", "暖色スタンド"], ["light", "ランタン風"], ["light", "ネオンサイン"],
+        ["desk", "北欧デスク"], ["desk", "カフェ机"], ["desk", "こたつ風机"],
+        ["plant", "モンステラ"], ["plant", "オリーブ鉢"], ["plant", "ガジュマル"],
+        ["shelf", "ガラス棚"], ["shelf", "レコード棚"]
+      ];
+      rNames.forEach(([slot, name], i) => list.push({ id: `r_${i}`, slot, rarity: "R", icon: "✨", name }));
+
+      const ssrNames = [
+        ["souvenir", "🇫🇷 パリのガラスドーム"],
+        ["souvenir", "🇯🇵 京都の金箔扇子"],
+        ["souvenir", "🇮🇹 ヴェネチアの仮面"],
+        ["souvenir", "🇪🇬 カイロの砂時計"],
+        ["souvenir", "🇧🇪 ベルギーのオルゴール"],
+        ["souvenir", "🇳🇿 テカポの星図"]
+      ];
+      ssrNames.forEach(([slot, name], i) => list.push({ id: `ssr_${i}`, slot, rarity: "SSR", icon: "🧳", name }));
+      return list;
+    })();
 
     const defaultState = () => ({
       points: 0,
       lastBonusDate: null,
       currentMood: "mid",
-      lastCoping: null,
-      moodLogs: [],        // { date, mood }
-      completionLogs: [],  // { date, points }
-      tasks: [
-        { id: crypto.randomUUID(), title: "水をコップ1杯飲む", due: todayStr(), done: false },
-      ],
+      offeredCopings: [],
+      copingLogs: [],       // { id, date, time, mood, text, points, isFirstOfDay }
+      moodLogs: [],         // { date, mood }
+      completionLogs: [],   // { date, points }
+      tasks: [{ id: crypto.randomUUID(), title: "水をコップ1杯飲む", due: todayStr(), done: false }],
       copings: {
-        low: ["深呼吸を3回する", "毛布にくるまる", "目を閉じて1分休む"],
-        mid: ["机の上を1分片付ける", "ストレッチする", "好きな曲を1曲聴く"],
-        high: ["やりたかったことを15分進める", "散歩に出る", "感謝メモを1行書く"],
+        low: ["深呼吸を3回する", "毛布にくるまる", "目を閉じて1分休む", "白湯を飲む"],
+        mid: ["机の上を1分片付ける", "ストレッチする", "好きな曲を1曲聴く", "窓を開けて換気する"],
+        high: ["やりたかったことを15分進める", "散歩に出る", "感謝メモを1行書く", "写真を1枚撮る"],
       },
       ownedItems: [],
-      equipped: { wall: null, light: null, desk: null, plant: null },
+      equipped: { wall: null, light: null, souvenir: null, shelf: null, desk: null, plant: null },
+      lastGacha: null,
     });
 
     let state = loadState();
     let lastUndo = null;
+    let calCursor = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 
     function todayStr(offsetDays = 0) {
       const d = new Date();
       d.setDate(d.getDate() + offsetDays);
-      return d.toISOString().slice(0, 10);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function nowTimeStr() {
+      const d = new Date();
+      return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
     }
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return defaultState();
-        return { ...defaultState(), ...JSON.parse(raw) };
+        const base = defaultState();
+        if (!raw) return base;
+        const parsed = JSON.parse(raw);
+        return {
+          ...base,
+          ...parsed,
+          equipped: { ...base.equipped, ...(parsed.equipped || {}) },
+          copings: { ...base.copings, ...(parsed.copings || {}) },
+        };
       } catch {
         return defaultState();
       }
@@ -317,16 +466,27 @@
       el.textContent = msg;
       el.classList.add("show");
       clearTimeout(toast._t);
-      toast._t = setTimeout(() => el.classList.remove("show"), 1800);
+      toast._t = setTimeout(() => el.classList.remove("show"), 2200);
     }
 
-    function pickCoping(mood) {
-      const pool = state.copings[mood] || [];
-      if (!pool.length) return "深呼吸を1回する";
-      const candidates = pool.length > 1 ? pool.filter(x => x !== state.lastCoping) : pool;
-      const chosen = candidates[Math.floor(Math.random() * candidates.length)];
-      state.lastCoping = chosen;
-      return chosen;
+    function drawThreeCopings(mood) {
+      const pool = [...(state.copings[mood] || [])];
+      if (!pool.length) return ["深呼吸を1回する"];
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      return pool.slice(0, 3);
+    }
+
+    function isCopingDoneToday(mood, text) {
+      const t = todayStr();
+      return state.copingLogs.some(l => l.date === t && l.mood === mood && l.text === text);
+    }
+
+    function hasFirstCopingToday() {
+      const t = todayStr();
+      return state.copingLogs.some(l => l.date === t);
     }
 
     function countRange(logs, startOffset, endOffset) {
@@ -335,15 +495,64 @@
       return logs.filter(x => x.date >= start && x.date <= end).length;
     }
 
+    function rarityTag(r) {
+      if (r === "SSR") return `<span class="tag tag-ssr">お土産SSR</span>`;
+      if (r === "R") return `<span class="tag tag-r">R</span>`;
+      return `<span class="tag tag-n">N</span>`;
+    }
+
     function render() {
+      const d = new Date();
+      document.getElementById("headerDate").textContent =
+        `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日（${["日","月","火","水","木","金","土"][d.getDay()]}）`;
       document.getElementById("pointsBadge").textContent = `${state.points} pt`;
 
-      // Mood buttons
+      const isFirst = !hasFirstCopingToday();
+      document.getElementById("firstCopingBadge").textContent =
+        isFirst ? `本日1回目 ${FIRST_COPING_MULTIPLIER}倍チャンス！` : "本日1回目ボーナス済み";
+
       document.querySelectorAll(".mood-btn").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.mood === state.currentMood);
       });
-      document.getElementById("copingText").textContent =
-        state.lastCoping ? `おすすめ：${state.lastCoping}` : `おすすめ：${pickCoping(state.currentMood)}`;
+
+      if (!state.offeredCopings.length) {
+        state.offeredCopings = drawThreeCopings(state.currentMood);
+      }
+      const candWrap = document.getElementById("copingCandidates");
+      candWrap.innerHTML = "";
+      state.offeredCopings.forEach(text => {
+        const doneToday = isCopingDoneToday(state.currentMood, text);
+        const row = document.createElement("div");
+        row.className = "coping-card-item";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = doneToday;
+        cb.disabled = doneToday;
+        cb.addEventListener("change", () => {
+          if (isCopingDoneToday(state.currentMood, text)) return;
+          const firstToday = !hasFirstCopingToday();
+          const basePt = 5;
+          const earned = firstToday ? basePt * FIRST_COPING_MULTIPLIER : basePt;
+          state.points += earned;
+          state.copingLogs.unshift({
+            id: crypto.randomUUID(),
+            date: todayStr(),
+            time: nowTimeStr(),
+            mood: state.currentMood,
+            text,
+            points: earned,
+            isFirstOfDay: firstToday,
+          });
+          saveState();
+          render();
+          toast(firstToday ? `初回${FIRST_COPING_MULTIPLIER}倍！+${earned}pt` : `完了！+${earned}pt`);
+        });
+        const label = document.createElement("div");
+        label.style.flex = "1";
+        label.innerHTML = `<div style="font-weight:600;">${escapeHtml(text)}</div><div class="muted">${doneToday ? "本日ポイント獲得済み" : "チェックで完了"}</div>`;
+        row.append(cb, label);
+        candWrap.appendChild(row);
+      });
 
       // Tasks
       const taskList = document.getElementById("taskList");
@@ -358,7 +567,7 @@
           <input type="checkbox" aria-label="完了" />
           <div class="task-meta">
             <div class="task-title"></div>
-            <div class="task-due">期限：${task.due || "未定"}</div>
+            <div class="task-due">期限：${escapeHtml(task.due || "未定")}</div>
           </div>
           <button class="danger" style="padding:6px 10px;font-size:0.8rem;">削除</button>
         `;
@@ -382,72 +591,62 @@
       document.getElementById("undoBtn").classList.toggle("hidden", !lastUndo);
 
       // Room slots
-      const slots = { wall: "壁", light: "明かり", desk: "机", plant: "植物" };
-      Object.entries(slots).forEach(([slot, label]) => {
-        const itemId = state.equipped[slot];
-        const item = SHOP_ITEMS.find(i => i.id === itemId);
+      Object.entries(SLOT_LABEL).forEach(([slot, label]) => {
+        const item = FURNITURE_CATALOG.find(i => i.id === state.equipped[slot]);
         const el = document.getElementById(`slot-${slot}`);
-        el.textContent = `${label}：${item ? item.label : "なし"}`;
-        el.onclick = () => {
-          if (!itemId) return;
-          state.equipped[slot] = null;
+        el.textContent = `${label}：${item ? `${item.icon} ${item.name}` : "なし"}`;
+      });
+
+      // Gacha
+      document.getElementById("gachaOneBtn").disabled = state.points < 30;
+      const gRes = document.getElementById("gachaResult");
+      if (state.lastGacha) {
+        gRes.classList.remove("hidden");
+        gRes.innerHTML = `${rarityTag(state.lastGacha.rarity)} <strong>${escapeHtml(state.lastGacha.name)}</strong> <span class="muted">（${state.lastGacha.note}）</span>`;
+      } else {
+        gRes.classList.add("hidden");
+      }
+
+      // Inventory
+      const filter = document.getElementById("invFilter").value;
+      document.getElementById("invTitle").textContent =
+        `獲得済み家具一覧（${state.ownedItems.length} / ${FURNITURE_CATALOG.length}種）`;
+      const invGrid = document.getElementById("invGrid");
+      invGrid.innerHTML = "";
+      const ownedCatalog = FURNITURE_CATALOG.filter(
+        i => state.ownedItems.includes(i.id) && (filter === "all" || i.rarity === filter)
+      );
+      if (!ownedCatalog.length) {
+        invGrid.innerHTML = `<p class="muted">該当する家具はまだありません。ガチャを引いてみましょう！</p>`;
+      }
+      ownedCatalog.forEach(item => {
+        const eq = state.equipped[item.slot] === item.id;
+        const card = document.createElement("div");
+        card.className = `inv-item ${eq ? "equipped" : ""}`;
+        card.innerHTML = `
+          <div>${rarityTag(item.rarity)} <span class="muted">${SLOT_LABEL[item.slot]}</span></div>
+          <div style="font-weight:700;margin:4px 0;">${item.icon} ${escapeHtml(item.name)}</div>
+          <button class="soft" style="width:100%;padding:5px 8px;font-size:0.78rem;">${eq ? "外す" : "配置する"}</button>
+        `;
+        card.querySelector("button").addEventListener("click", () => {
+          state.equipped[item.slot] = eq ? null : item.id;
           saveState();
           render();
-          toast(`${label}を外しました`);
-        };
+        });
+        invGrid.appendChild(card);
       });
 
-      // Shop
-      const shopGrid = document.getElementById("shopGrid");
-      shopGrid.innerHTML = "";
-      SHOP_ITEMS.forEach(item => {
-        const owned = state.ownedItems.includes(item.id);
-        const equipped = state.equipped[item.slot] === item.id;
-        const card = document.createElement("div");
-        card.className = "item-card";
-        card.innerHTML = `
-          <div style="font-weight:700;">${item.label}</div>
-          <div class="muted">${owned ? (equipped ? "配置中" : "所持済み") : `${item.cost} pt`}</div>
-          <div style="margin-top:8px;"></div>
-        `;
-        const btn = document.createElement("button");
-        btn.style.width = "100%";
-        if (owned) {
-          btn.textContent = equipped ? "外す" : "配置する";
-          btn.className = "soft";
-          btn.onclick = () => {
-            state.equipped[item.slot] = equipped ? null : item.id;
-            saveState();
-            render();
-          };
-        } else {
-          btn.textContent = "購入";
-          btn.className = "primary";
-          btn.disabled = state.points < item.cost;
-          btn.onclick = () => {
-            state.points -= item.cost;
-            state.ownedItems.push(item.id);
-            state.equipped[item.slot] = item.id;
-            saveState();
-            render();
-            toast(`${item.label}を配置！`);
-          };
-        }
-        card.lastElementChild.appendChild(btn);
-        shopGrid.appendChild(card);
-      });
-
-      // Coping list
+      // Coping definitions
       const copingList = document.getElementById("copingList");
       copingList.innerHTML = "";
       ["low", "mid", "high"].forEach(mood => {
         const wrap = document.createElement("div");
-        wrap.style.marginBottom = "12px";
-        wrap.innerHTML = `<div style="font-weight:700;margin-bottom:4px;">${MOOD_LABEL[mood]}</div>`;
+        wrap.style.marginBottom = "10px";
+        wrap.innerHTML = `<div style="font-weight:700;margin-bottom:4px;">${MOOD_EMOJI[mood]} ${MOOD_LABEL[mood]}</div>`;
         (state.copings[mood] || []).forEach((text, idx) => {
           const row = document.createElement("div");
           row.className = "row";
-          row.style.marginBottom = "6px";
+          row.style.marginBottom = "4px";
           const span = document.createElement("span");
           span.textContent = `・${text}`;
           span.style.flex = "1";
@@ -467,15 +666,57 @@
         copingList.appendChild(wrap);
       });
 
-      // Stats comparison
+      // Coping logs
+      const logsEl = document.getElementById("copingLogsList");
+      if (!state.copingLogs.length) {
+        logsEl.innerHTML = `<p class="muted">まだ完了ログはありません。</p>`;
+      } else {
+        logsEl.innerHTML = state.copingLogs.slice(0, 50).map(l =>
+          `<div class="log-row"><strong>${l.date} ${l.time}</strong> ${MOOD_EMOJI[l.mood] || ""} ${escapeHtml(l.text)} <span class="muted">(+${l.points}pt${l.isFirstOfDay ? "・初回倍率" : ""})</span></div>`
+        ).join("");
+      }
+
+      // Calendar & stats
+      renderCalendar();
       const todayDone = countRange(state.completionLogs, 0, 0);
       const ydayDone = countRange(state.completionLogs, -1, -1);
       const weekDone = countRange(state.completionLogs, -6, 0);
       const prevWeekDone = countRange(state.completionLogs, -13, -7);
       document.getElementById("compareGrid").innerHTML = `
-        <div class="stat"><span class="muted">今日 vs 昨日（完了数）</span><strong>${todayDone} 件</strong><span class="muted">昨日：${ydayDone} 件</span></div>
+        <div class="stat"><span class="muted">今日 vs 昨日（タスク完了）</span><strong>${todayDone} 件</strong><span class="muted">昨日：${ydayDone} 件</span></div>
         <div class="stat"><span class="muted">直近7日 vs 前7日</span><strong>${weekDone} 件</strong><span class="muted">前週：${prevWeekDone} 件</span></div>
       `;
+    }
+
+    function renderCalendar() {
+      const y = calCursor.getFullYear();
+      const m = calCursor.getMonth();
+      document.getElementById("calMonthLabel").textContent = `${y}年${m + 1}月`;
+
+      const moodByDate = {};
+      state.moodLogs.forEach(entry => { moodByDate[entry.date] = entry.mood; });
+
+      const firstDow = new Date(y, m, 1).getDay();
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const today = todayStr();
+
+      const grid = document.getElementById("calGrid");
+      grid.innerHTML = ["日","月","火","水","木","金","土"].map(d => `<div class="cal-dow">${d}</div>`).join("");
+      for (let i = 0; i < firstDow; i++) grid.innerHTML += `<div></div>`;
+      for (let day = 1; day <= daysInMonth; day++) {
+        const key = `${y}-${String(m + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        const mood = moodByDate[key];
+        grid.innerHTML += `
+          <div class="cal-day ${key === today ? "today" : ""}">
+            <div>${day}</div>
+            <div style="font-size:1rem;">${mood ? MOOD_EMOJI[mood] : "・"}</div>
+          </div>
+        `;
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
     }
 
     // Events
@@ -491,7 +732,7 @@
           state.points += 10;
           msg += "＆ログインボーナス +10pt！";
         }
-        state.lastCoping = pickCoping(mood);
+        state.offeredCopings = drawThreeCopings(mood);
         saveState();
         render();
         toast(msg);
@@ -499,16 +740,9 @@
     });
 
     document.getElementById("rerollBtn").addEventListener("click", () => {
-      state.lastCoping = pickCoping(state.currentMood);
+      state.offeredCopings = drawThreeCopings(state.currentMood);
       saveState();
       render();
-    });
-
-    document.getElementById("doneCopingBtn").addEventListener("click", () => {
-      state.points += 5;
-      saveState();
-      render();
-      toast("コーピング達成！+5pt");
     });
 
     document.getElementById("addTaskBtn").addEventListener("click", () => {
@@ -534,6 +768,30 @@
       toast("完了を取り消しました");
     });
 
+    document.getElementById("gachaOneBtn").addEventListener("click", () => {
+      if (state.points < 30) return;
+      state.points -= 30;
+      const r = Math.random();
+      const rarity = r < 0.12 ? "SSR" : r < 0.40 ? "R" : "N";
+      const pool = FURNITURE_CATALOG.filter(i => i.rarity === rarity);
+      const picked = pool[Math.floor(Math.random() * pool.length)];
+      const owned = state.ownedItems.includes(picked.id);
+      let note = "NEW！";
+      if (!owned) {
+        state.ownedItems.push(picked.id);
+        state.equipped[picked.slot] = picked.id;
+      } else {
+        state.points += 5;
+        note = "重複 → +5pt変換";
+      }
+      state.lastGacha = { ...picked, note };
+      saveState();
+      render();
+      toast(`${picked.name}（${note}）`);
+    });
+
+    document.getElementById("invFilter").addEventListener("change", render);
+
     document.getElementById("addCopingBtn").addEventListener("click", () => {
       const mood = document.getElementById("copingMood").value;
       const input = document.getElementById("copingInput");
@@ -544,6 +802,15 @@
       saveState();
       render();
       toast("コーピングを追加しました");
+    });
+
+    document.getElementById("prevMonthBtn").addEventListener("click", () => {
+      calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth() - 1, 1);
+      renderCalendar();
+    });
+    document.getElementById("nextMonthBtn").addEventListener("click", () => {
+      calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth() + 1, 1);
+      renderCalendar();
     });
 
     document.querySelectorAll("nav.bottom button").forEach(btn => {
@@ -563,11 +830,7 @@
       a.click();
       URL.revokeObjectURL(url);
     });
-
-    document.getElementById("importBtn").addEventListener("click", () => {
-      document.getElementById("importFile").click();
-    });
-
+    document.getElementById("importBtn").addEventListener("click", () => document.getElementById("importFile").click());
     document.getElementById("importFile").addEventListener("change", async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
@@ -576,20 +839,19 @@
         state = { ...defaultState(), ...data };
         saveState();
         render();
-        toast("データを復元しました");
+        toast("復元しました");
       } catch {
-        toast("JSONの読み込みに失敗しました");
+        toast("読み込みに失敗しました");
       }
       e.target.value = "";
     });
-
     document.getElementById("resetBtn").addEventListener("click", () => {
-      if (!confirm("保存された気分・タスク・家具をすべて削除しますか？")) return;
+      if (!confirm("全データを削除しますか？")) return;
       localStorage.removeItem(STORAGE_KEY);
       state = defaultState();
       lastUndo = null;
       render();
-      toast("全データを削除しました");
+      toast("削除しました");
     });
 
     render();
