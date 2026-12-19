@@ -16,6 +16,7 @@
       --warn: #b5654d;
       --gold: #b8862d;
       --rare: #5c6bc0;
+      --ur: #9c4dcc;
       --border: #e5ddd0;
       --radius: 16px;
     }
@@ -96,7 +97,13 @@
     }
     .tag-n { background: #ece8e1; color: #555; }
     .tag-r { background: #e8eaf6; color: var(--rare); }
+    .tag-sr { background: #e0f2f1; color: #00695c; }
     .tag-ssr { background: #fff3d6; color: #8a5a00; }
+    .tag-ur {
+      background: linear-gradient(90deg, #f3e5f5, #e1f5fe);
+      color: var(--ur);
+      border: 1px solid rgba(156, 77, 204, 0.35);
+    }
     .task-item {
       display: flex;
       align-items: center;
@@ -173,7 +180,7 @@
       grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
       gap: 8px;
     }
-    .inv-grid { max-height: 320px; overflow: auto; }
+    .inv-grid { max-height: 340px; overflow: auto; }
     .item-card, .inv-item {
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -188,6 +195,11 @@
       border-radius: 12px;
       border: 1px dashed var(--gold);
       background: #fffaf0;
+    }
+    .gacha-result.ur-glow {
+      border: 1px solid var(--ur);
+      background: linear-gradient(135deg, #fbf3ff, #eef8ff);
+      box-shadow: 0 0 18px rgba(156, 77, 204, 0.25);
     }
     .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
     .cal-grid {
@@ -225,6 +237,10 @@
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s;
+      max-width: 92vw;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .toast.show { opacity: 1; }
     nav.bottom {
@@ -246,6 +262,77 @@
     }
     nav.bottom button.active { color: var(--accent); font-weight: 700; }
     .hidden { display: none !important; }
+
+    /* コンプリート感動演出オーバーレイ（全200種達成時のみ） */
+    .complete-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at 50% 35%, rgba(255, 246, 224, 0.96), rgba(34, 30, 46, 0.94));
+      color: #fff;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.9s ease;
+      overflow: hidden;
+    }
+    .complete-overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .starfield {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .star-dot {
+      position: absolute;
+      border-radius: 999px;
+      background: #fff4c2;
+      animation: twinkle var(--dur, 4s) ease-in-out infinite alternate;
+    }
+    @keyframes twinkle {
+      0% { opacity: 0.15; transform: scale(0.6) translateY(0); }
+      100% { opacity: 0.95; transform: scale(1.35) translateY(-10px); }
+    }
+    .complete-box {
+      position: relative;
+      text-align: center;
+      max-width: 440px;
+      padding: 28px 22px;
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 236, 179, 0.35);
+      backdrop-filter: blur(10px);
+      transform: translateY(20px) scale(0.96);
+      transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .complete-overlay.show .complete-box {
+      transform: translateY(0) scale(1);
+    }
+    .complete-title {
+      font-size: clamp(1.7rem, 6vw, 2.4rem);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      margin: 0 0 10px;
+      background: linear-gradient(90deg, #ffe8a3, #ffffff, #d7b8ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: pulseGlow 3.2s ease-in-out infinite;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { filter: drop-shadow(0 0 8px rgba(255, 224, 130, 0.45)); }
+      50% { filter: drop-shadow(0 0 22px rgba(215, 184, 255, 0.85)); }
+    }
+    .complete-msg {
+      font-size: 0.95rem;
+      line-height: 1.75;
+      color: rgba(255, 252, 244, 0.92);
+      margin: 0 0 20px;
+    }
   </style>
 </head>
 <body>
@@ -336,7 +423,7 @@
         <h2>家具ガチャ（1回 30pt／重複時は+5pt変換）</h2>
         <div class="row">
           <button class="gold" id="gachaOneBtn">ガチャを1回引く（30pt）</button>
-          <span class="muted">家具50種＋壁紙/床（N 56% / R 26% / SSR 18%）</span>
+          <span class="muted">全200種（UR 各0.01%×5 / SSR 6% / SR 16% / R 27.95% / N 50%）</span>
         </div>
         <div class="gacha-result hidden" id="gachaResult"></div>
       </div>
@@ -346,9 +433,11 @@
           <h2 style="margin:0;" id="invTitle">獲得済みアイテム一覧</h2>
           <select id="invFilter">
             <option value="all">すべて</option>
+            <option value="UR">UR（SF・AI）</option>
             <option value="SSR">SSR・お土産</option>
-            <option value="R">レア(R)</option>
-            <option value="N">ノーマル(N)</option>
+            <option value="SR">SR</option>
+            <option value="R">R</option>
+            <option value="N">N</option>
           </select>
         </div>
         <div class="inv-grid" id="invGrid" style="margin-top:10px;"></div>
@@ -376,6 +465,13 @@
       <div class="card">
         <h2>完了したコーピングログ</h2>
         <div id="copingLogsList"></div>
+      </div>
+      <div class="card">
+        <div class="row" style="justify-content: space-between;">
+          <h2 style="margin:0;">完了したタスクログ</h2>
+          <span class="muted" id="taskLogMeta"></span>
+        </div>
+        <div id="taskLogsList" style="margin-top:6px;"></div>
       </div>
     </section>
 
@@ -405,6 +501,19 @@
     </section>
   </main>
 
+  <div class="complete-overlay" id="completeOverlay" aria-hidden="true">
+    <div class="starfield" id="starfield"></div>
+    <div class="complete-box">
+      <div style="font-size:2rem;margin-bottom:6px;">🌌✨</div>
+      <h2 class="complete-title">Thank you for playing!</h2>
+      <p class="complete-msg">
+        すべての部屋と記憶、そしてSFの欠片まで集めきりましたね。<br />
+        今日も自分の機嫌を大切にしてくれて、本当にありがとう。
+      </p>
+      <button class="gold" id="closeCompleteBtn">部屋へ戻る</button>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <nav class="bottom">
@@ -422,7 +531,9 @@
       wall: "壁", light: "明かり", souvenir: "お土産",
       shelf: "棚", desk: "机", plant: "植物"
     };
-    const FIRST_COPING_MULTIPLIER = 2;
+    const FIRST_COPING_MULTIPLIER = 3;
+    const LOG_KEEP_LIMIT = 200;    // 保存上限（古いものから自動整理）
+    const LOG_DISPLAY_LIMIT = 50;  // 画面表示件数
 
     const WALL_PRESETS = ["#efe6d8", "#dce6e0", "#e6dfec", "#f3e2d8", "#3b4252"];
     const FLOOR_PRESETS = ["#cbb492", "#b89872", "#8c735b", "#6e7a72", "#4a433d"];
@@ -439,34 +550,55 @@
 
     const FURNITURE_CATALOG = (() => {
       const list = [];
-      const nNames = [
-        ["wall", "白壁ポスター"], ["wall", "コルクボード"], ["wall", "小さな時計"], ["wall", "ファブリック"], ["wall", "木製ミラー"],
-        ["light", "卓上ライト"], ["light", "クリップライト"], ["light", "キャンドル風"], ["light", "豆電球"], ["light", "紙ランプ"],
-        ["desk", "シンプル机"], ["desk", "折りたたみ机"], ["desk", "パイン材机"], ["desk", "学習机"], ["desk", "ローテーブル"],
-        ["plant", "サボテン"], ["plant", "ポトス"], ["plant", "多肉鉢"], ["plant", "アイビー"], ["plant", "ハーブ鉢"],
-        ["shelf", "文庫ラック"], ["shelf", "壁掛け棚"], ["shelf", "かご収納"], ["shelf", "CDスタンド"], ["shelf", "小物トレイ"],
-        ["souvenir", "貝殻トレイ"], ["souvenir", "旅のしおり"], ["souvenir", "切手フレーム"], ["souvenir", "絵はがき"], ["souvenir", "マグネット"]
-      ];
-      nNames.forEach(([slot, name], i) => list.push({ id: `n_${i}`, slot, rarity: "N", icon: "🪵", name }));
+      const slots = ["wall", "light", "desk", "plant", "shelf", "souvenir"];
 
-      const rNames = [
-        ["wall", "油絵フレーム"], ["wall", "星空タペストリー"], ["wall", "真鍮フック"],
-        ["light", "暖色スタンド"], ["light", "ランタン風"], ["light", "ネオンサイン"],
-        ["desk", "北欧デスク"], ["desk", "カフェ机"], ["desk", "こたつ風机"],
-        ["plant", "モンステラ"], ["plant", "オリーブ鉢"], ["plant", "ガジュマル"],
-        ["shelf", "ガラス棚"], ["shelf", "レコード棚"]
+      const urItems = [
+        { id: "ur_1", slot: "souvenir", rarity: "UR", icon: "💠", name: "geminiの涙" },
+        { id: "ur_2", slot: "plant", rarity: "UR", icon: "🌿", name: "1000年後の芽吹き" },
+        { id: "ur_3", slot: "wall", rarity: "UR", icon: "📡", name: "星詠みニューロンの残響" },
+        { id: "ur_4", slot: "desk", rarity: "UR", icon: "⚛️", name: "零点磁場の記憶核" },
+        { id: "ur_5", slot: "light", rarity: "UR", icon: "🛰️", name: "軌道エレベーターの朝露" },
       ];
-      rNames.forEach(([slot, name], i) => list.push({ id: `r_${i}`, slot, rarity: "R", icon: "✨", name }));
+      list.push(...urItems);
 
       const ssrNames = [
-        ["souvenir", "🇫🇷 パリのガラスドーム"],
-        ["souvenir", "🇯🇵 京都の金箔扇子"],
-        ["souvenir", "🇮🇹 ヴェネチアの仮面"],
-        ["souvenir", "🇪🇬 カイロの砂時計"],
-        ["souvenir", "🇧🇪 ベルギーのオルゴール"],
-        ["souvenir", "🇳🇿 テカポの星図"]
+        ["souvenir", "🇫🇷 パリのガラスドーム"], ["souvenir", "🇯🇵 京都の金箔扇子"],
+        ["souvenir", "🇮🇹 ヴェネチアの仮面"], ["souvenir", "🇪🇬 カイロの砂時計"],
+        ["souvenir", "🇧🇪 ベルギーのオルゴール"], ["souvenir", "🇳🇿 テカポの星図"],
+        ["wall", "🌕 月面観測ポスター"], ["light", "🕯️ 琥珀のランタン"],
+        ["desk", "🪞 鏡面の観測卓"], ["plant", "🌌 発光シダ鉢"],
       ];
       ssrNames.forEach(([slot, name], i) => list.push({ id: `ssr_${i}`, slot, rarity: "SSR", icon: "🧳", name }));
+
+      const srPrefixes = ["真鍮の", "古書の", "静寂の", "霧の", "夕凪の", "木漏れ日の", "蒼穹の", "余白の", "磁器の", "硝子の"];
+      const srNouns = ["フレーム", "ランプ", "デスク", "鉢植え", "シェルフ", "トレイ", "時計", "燭台", "文鎮", "標本箱"];
+      for (let i = 0; i < 30; i++) {
+        const slot = slots[i % slots.length];
+        list.push({
+          id: `sr_${i}`, slot, rarity: "SR", icon: "🎐",
+          name: `${srPrefixes[i % srPrefixes.length]}${srNouns[i % srNouns.length]}`
+        });
+      }
+
+      const rAdjs = ["北欧", "レトロ", "素朴な", "ミニマル", "旅先の", "カフェ風", "午後の", "淡い", "丸みのある", "手編みの"];
+      const rNouns = ["ポスター", "スタンド", "テーブル", "プランター", "ラック", "しおり", "ミラー", "ライト", "チェスト", "カード"];
+      for (let i = 0; i < 55; i++) {
+        const slot = slots[i % slots.length];
+        list.push({
+          id: `r_${i}`, slot, rarity: "R", icon: "✨",
+          name: `${rAdjs[i % rAdjs.length]}${rNouns[i % rNouns.length]} #${i + 1}`
+        });
+      }
+
+      const nNouns = ["メモ", "電球", "スツール", "草花", "箱", "切手", "画鋲", "布", "皿", "ペン立て"];
+      for (let i = 0; i < 93; i++) {
+        const slot = slots[i % slots.length];
+        list.push({
+          id: `n_${i}`, slot, rarity: "N", icon: "🪵",
+          name: `${nNouns[i % nNouns.length]} #${i + 1}`
+        });
+      }
+
       return [...list, ...SURFACE_ITEMS];
     })();
 
@@ -476,6 +608,7 @@
       currentMood: "mid",
       offeredCopings: [],
       copingLogs: [],
+      taskLogs: [],         // { id, date, time, title, due, points }
       moodLogs: [],
       completionLogs: [],
       tasks: [{ id: crypto.randomUUID(), title: "水をコップ1杯飲む", due: todayStr(), done: false }],
@@ -491,6 +624,7 @@
       },
       customColors: { wall: "#efe6d8", floor: "#cbb492" },
       lastGacha: null,
+      completedShown: false,
     });
 
     let state = loadState();
@@ -506,6 +640,14 @@
       const d = new Date();
       return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
     }
+    function trimLogs() {
+      if (Array.isArray(state.copingLogs) && state.copingLogs.length > LOG_KEEP_LIMIT) {
+        state.copingLogs = state.copingLogs.slice(0, LOG_KEEP_LIMIT);
+      }
+      if (Array.isArray(state.taskLogs) && state.taskLogs.length > LOG_KEEP_LIMIT) {
+        state.taskLogs = state.taskLogs.slice(0, LOG_KEEP_LIMIT);
+      }
+    }
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -518,24 +660,30 @@
           equipped: { ...base.equipped, ...(parsed.equipped || {}) },
           customColors: { ...base.customColors, ...(parsed.customColors || {}) },
           copings: { ...base.copings, ...(parsed.copings || {}) },
+          taskLogs: Array.isArray(parsed.taskLogs) ? parsed.taskLogs : [],
         };
       } catch {
         return defaultState();
       }
     }
-    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    function saveState() {
+      trimLogs();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
     function toast(msg) {
       const el = document.getElementById("toast");
       el.textContent = msg;
       el.classList.add("show");
       clearTimeout(toast._t);
-      toast._t = setTimeout(() => el.classList.remove("show"), 2200);
+      toast._t = setTimeout(() => el.classList.remove("show"), 2400);
     }
     function escapeHtml(s) {
       return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
     }
     function rarityTag(r) {
+      if (r === "UR") return `<span class="tag tag-ur">UR 0.01%</span>`;
       if (r === "SSR") return `<span class="tag tag-ssr">SSR</span>`;
+      if (r === "SR") return `<span class="tag tag-sr">SR</span>`;
       if (r === "R") return `<span class="tag tag-r">R</span>`;
       return `<span class="tag tag-n">N</span>`;
     }
@@ -562,6 +710,62 @@
       return logs.filter(x => x.date >= start && x.date <= end).length;
     }
 
+    function buildStarfield() {
+      const sf = document.getElementById("starfield");
+      if (sf.childElementCount) return;
+      for (let i = 0; i < 36; i++) {
+        const dot = document.createElement("div");
+        dot.className = "star-dot";
+        const size = 2 + Math.random() * 4;
+        dot.style.width = `${size}px`;
+        dot.style.height = `${size}px`;
+        dot.style.left = `${Math.random() * 100}%`;
+        dot.style.top = `${Math.random() * 100}%`;
+        dot.style.setProperty("--dur", `${2.5 + Math.random() * 4}s`);
+        dot.style.animationDelay = `${Math.random() * 3}s`;
+        sf.appendChild(dot);
+      }
+    }
+
+    function showCompleteOverlay() {
+      buildStarfield();
+      const overlay = document.getElementById("completeOverlay");
+      overlay.setAttribute("aria-hidden", "false");
+      requestAnimationFrame(() => overlay.classList.add("show"));
+    }
+
+    function checkComplete() {
+      const validIds = new Set(FURNITURE_CATALOG.map(i => i.id));
+      const ownedCount = new Set(state.ownedItems.filter(id => validIds.has(id))).size;
+      if (ownedCount >= FURNITURE_CATALOG.length && !state.completedShown) {
+        state.completedShown = true;
+        saveState();
+        showCompleteOverlay();
+      }
+    }
+
+    function rollGachaItem() {
+      const r = Math.random();
+      if (r < 0.0005) {
+        const urPool = FURNITURE_CATALOG.filter(i => i.rarity === "UR");
+        return urPool[Math.floor(Math.random() * urPool.length)];
+      }
+      if (r < 0.0605) {
+        const pool = FURNITURE_CATALOG.filter(i => i.rarity === "SSR");
+        return pool[Math.floor(Math.random() * pool.length)];
+      }
+      if (r < 0.2205) {
+        const pool = FURNITURE_CATALOG.filter(i => i.rarity === "SR");
+        return pool[Math.floor(Math.random() * pool.length)];
+      }
+      if (r < 0.5005) {
+        const pool = FURNITURE_CATALOG.filter(i => i.rarity === "R");
+        return pool[Math.floor(Math.random() * pool.length)];
+      }
+      const pool = FURNITURE_CATALOG.filter(i => i.rarity === "N");
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
     function applyRoomSurfaceStyle() {
       const stage = document.getElementById("roomStage");
       const wp = SURFACE_ITEMS.find(i => i.id === state.equipped.wallpaper);
@@ -571,7 +775,6 @@
       if (fl?.pattern) stage.classList.add(fl.pattern);
       stage.style.setProperty("--wall-color", state.customColors.wall || wp?.color || "#efe6d8");
       stage.style.setProperty("--floor-color", state.customColors.floor || fl?.color || "#cbb492");
-
       document.getElementById("wallColorPicker").value = state.customColors.wall || "#efe6d8";
       document.getElementById("floorColorPicker").value = state.customColors.floor || "#cbb492";
       document.getElementById("roomSurfaceSummary").textContent =
@@ -587,11 +790,7 @@
           b.className = "swatch-dot";
           b.style.background = hex;
           b.title = hex;
-          b.onclick = () => {
-            state.customColors[targetKey] = hex;
-            saveState();
-            applyRoomSurfaceStyle();
-          };
+          b.onclick = () => { state.customColors[targetKey] = hex; saveState(); applyRoomSurfaceStyle(); };
           box.appendChild(b);
         });
       };
@@ -641,7 +840,6 @@
         candWrap.appendChild(row);
       });
 
-      // Tasks
       const taskList = document.getElementById("taskList");
       taskList.innerHTML = "";
       if (!state.tasks.length) taskList.innerHTML = `<p class="muted">未完了タスクはありません。おつかれさまです！</p>`;
@@ -658,10 +856,19 @@
         `;
         div.querySelector(".task-title").textContent = task.title;
         div.querySelector('input[type="checkbox"]').addEventListener("change", () => {
-          lastUndo = { task, prevPoints: state.points };
+          const logId = crypto.randomUUID();
+          lastUndo = { task, prevPoints: state.points, logId };
           state.tasks = state.tasks.filter(t => t.id !== task.id);
           state.points += 20;
           state.completionLogs.push({ date: todayStr(), points: 20 });
+          state.taskLogs.unshift({
+            id: logId,
+            date: todayStr(),
+            time: nowTimeStr(),
+            title: task.title,
+            due: task.due || "",
+            points: 20,
+          });
           saveState(); render(); toast("完了！+20pt");
         });
         div.querySelector("button.danger").addEventListener("click", () => {
@@ -672,14 +879,12 @@
       });
       document.getElementById("undoBtn").classList.toggle("hidden", !lastUndo);
 
-      // Room slots & surface
       Object.entries(SLOT_LABEL).forEach(([slot, label]) => {
         const item = FURNITURE_CATALOG.find(i => i.id === state.equipped[slot]);
         document.getElementById(`slot-${slot}`).textContent = `${label}：${item ? `${item.icon} ${item.name}` : "なし"}`;
       });
       applyRoomSurfaceStyle();
 
-      // Surface shop
       const shopGrid = document.getElementById("surfaceShopGrid");
       shopGrid.innerHTML = "";
       SURFACE_ITEMS.forEach(item => {
@@ -694,48 +899,42 @@
           <div style="margin-top:6px;"></div>
         `;
         const btn = document.createElement("button");
-        btn.style.width = "100%";
-        btn.style.padding = "6px 8px";
-        btn.style.fontSize = "0.78rem";
+        btn.style.width = "100%"; btn.style.padding = "6px 8px"; btn.style.fontSize = "0.78rem";
         if (owned) {
-          btn.textContent = eq ? "使用中" : "着せ替える";
-          btn.className = "soft";
+          btn.textContent = eq ? "使用中" : "着せ替える"; btn.className = "soft";
           btn.onclick = () => {
             state.equipped[item.slot] = item.id;
             state.customColors[item.slot === "wallpaper" ? "wall" : "floor"] = item.color;
             saveState(); render();
           };
         } else {
-          btn.textContent = "購入";
-          btn.className = "primary";
-          btn.disabled = state.points < item.cost;
+          btn.textContent = "購入"; btn.className = "primary"; btn.disabled = state.points < item.cost;
           btn.onclick = () => {
-            state.points -= item.cost;
-            state.ownedItems.push(item.id);
+            state.points -= item.cost; state.ownedItems.push(item.id);
             state.equipped[item.slot] = item.id;
             state.customColors[item.slot === "wallpaper" ? "wall" : "floor"] = item.color;
-            saveState(); render();
-            toast(`${item.name}を購入＆着せ替え！`);
+            saveState(); render(); checkComplete(); toast(`${item.name}を購入＆着せ替え！`);
           };
         }
         card.lastElementChild.appendChild(btn);
         shopGrid.appendChild(card);
       });
 
-      // Gacha
       document.getElementById("gachaOneBtn").disabled = state.points < 30;
       const gRes = document.getElementById("gachaResult");
       if (state.lastGacha) {
         gRes.classList.remove("hidden");
+        gRes.classList.toggle("ur-glow", state.lastGacha.rarity === "UR");
         gRes.innerHTML = `${rarityTag(state.lastGacha.rarity)} <strong>${escapeHtml(state.lastGacha.name)}</strong> <span class="muted">（${state.lastGacha.note}）</span>`;
       } else {
         gRes.classList.add("hidden");
       }
 
-      // Inventory
       const filter = document.getElementById("invFilter").value;
+      const validIds = new Set(FURNITURE_CATALOG.map(i => i.id));
+      const ownedUniqueCount = new Set(state.ownedItems.filter(id => validIds.has(id))).size;
       document.getElementById("invTitle").textContent =
-        `獲得済みアイテム一覧（${state.ownedItems.length} / ${FURNITURE_CATALOG.length}種）`;
+        `獲得済みアイテム一覧（${ownedUniqueCount} / ${FURNITURE_CATALOG.length}種）`;
       const invGrid = document.getElementById("invGrid");
       invGrid.innerHTML = "";
       const ownedCatalog = FURNITURE_CATALOG.filter(
@@ -764,7 +963,6 @@
         invGrid.appendChild(card);
       });
 
-      // Coping list & logs
       const copingList = document.getElementById("copingList");
       copingList.innerHTML = "";
       ["low", "mid", "high"].forEach(mood => {
@@ -773,14 +971,10 @@
         wrap.innerHTML = `<div style="font-weight:700;margin-bottom:4px;">${MOOD_EMOJI[mood]} ${MOOD_LABEL[mood]}</div>`;
         (state.copings[mood] || []).forEach((text, idx) => {
           const row = document.createElement("div");
-          row.className = "row";
-          row.style.marginBottom = "4px";
-          const span = document.createElement("span");
-          span.textContent = `・${text}`;
-          span.style.flex = "1";
+          row.className = "row"; row.style.marginBottom = "4px";
+          const span = document.createElement("span"); span.textContent = `・${text}`; span.style.flex = "1";
           const del = document.createElement("button");
-          del.textContent = "削除"; del.className = "danger";
-          del.style.padding = "4px 8px"; del.style.fontSize = "0.78rem";
+          del.textContent = "削除"; del.className = "danger"; del.style.padding = "4px 8px"; del.style.fontSize = "0.78rem";
           del.onclick = () => { state.copings[mood].splice(idx, 1); saveState(); render(); };
           row.append(span, del); wrap.appendChild(row);
         });
@@ -790,9 +984,20 @@
       const logsEl = document.getElementById("copingLogsList");
       logsEl.innerHTML = !state.copingLogs.length
         ? `<p class="muted">まだ完了ログはありません。</p>`
-        : state.copingLogs.slice(0, 50).map(l =>
-            `<div class="log-row"><strong>${l.date} ${l.time}</strong> ${MOOD_EMOJI[l.mood] || ""} ${escapeHtml(l.text)} <span class="muted">(+${l.points}pt${l.isFirstOfDay ? "・初回倍率" : ""})</span></div>`
+        : state.copingLogs.slice(0, LOG_DISPLAY_LIMIT).map(l =>
+            `<div class="log-row"><strong>${l.date} ${l.time}</strong> ${MOOD_EMOJI[l.mood] || ""} ${escapeHtml(l.text)} <span class="muted">(+${l.points}pt${l.isFirstOfDay ? "・初回3倍" : ""})</span></div>`
           ).join("");
+
+      const taskLogsEl = document.getElementById("taskLogsList");
+      const totalTaskLogs = state.taskLogs.length;
+      document.getElementById("taskLogMeta").textContent =
+        totalTaskLogs ? `保持 ${totalTaskLogs} / ${LOG_KEEP_LIMIT} 件` : "";
+      taskLogsEl.innerHTML = !totalTaskLogs
+        ? `<p class="muted">まだ完了したタスクログはありません。</p>`
+        : state.taskLogs.slice(0, LOG_DISPLAY_LIMIT).map(l => {
+            const duePart = l.due ? `・期限 ${escapeHtml(l.due)}` : "";
+            return `<div class="log-row"><strong>${l.date} ${l.time}</strong> ✅ ${escapeHtml(l.title)} <span class="muted">(+${l.points}pt${duePart})</span></div>`;
+          }).join("");
 
       renderCalendar();
       const todayDone = countRange(state.completionLogs, 0, 0);
@@ -823,7 +1028,6 @@
       }
     }
 
-    // Color controls
     document.getElementById("wallColorPicker").addEventListener("input", (e) => {
       state.customColors.wall = e.target.value; saveState(); applyRoomSurfaceStyle();
     });
@@ -839,7 +1043,6 @@
       state.customColors.floor = fl?.color || "#cbb492"; saveState(); applyRoomSurfaceStyle();
     });
 
-    // Events
     document.querySelectorAll(".mood-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         const mood = btn.dataset.mood;
@@ -865,16 +1068,18 @@
     });
     document.getElementById("undoBtn").addEventListener("click", () => {
       if (!lastUndo) return;
-      state.tasks.unshift(lastUndo.task); state.points = lastUndo.prevPoints; state.completionLogs.pop();
+      state.tasks.unshift(lastUndo.task);
+      state.points = lastUndo.prevPoints;
+      state.completionLogs.pop();
+      if (lastUndo.logId) {
+        state.taskLogs = state.taskLogs.filter(l => l.id !== lastUndo.logId);
+      }
       lastUndo = null; saveState(); render(); toast("完了を取り消しました");
     });
     document.getElementById("gachaOneBtn").addEventListener("click", () => {
       if (state.points < 30) return;
       state.points -= 30;
-      const r = Math.random();
-      const rarity = r < 0.18 ? "SSR" : r < 0.44 ? "R" : "N";
-      const pool = FURNITURE_CATALOG.filter(i => i.rarity === rarity);
-      const picked = pool[Math.floor(Math.random() * pool.length)];
+      const picked = rollGachaItem();
       const owned = state.ownedItems.includes(picked.id);
       let note = "NEW！";
       if (!owned) {
@@ -886,7 +1091,8 @@
         state.points += 5; note = "重複 → +5pt変換";
       }
       state.lastGacha = { ...picked, note };
-      saveState(); render(); toast(`${picked.name}（${note}）`);
+      saveState(); render(); checkComplete();
+      toast(picked.rarity === "UR" ? `🌌 UR出現!! ${picked.name}` : `${picked.name}（${note}）`);
     });
     document.getElementById("invFilter").addEventListener("change", render);
     document.getElementById("addCopingBtn").addEventListener("click", () => {
@@ -909,6 +1115,11 @@
         document.querySelectorAll(".tab").forEach(sec => sec.classList.toggle("hidden", sec.id !== `tab-${target}`));
       });
     });
+    document.getElementById("closeCompleteBtn").addEventListener("click", () => {
+      const overlay = document.getElementById("completeOverlay");
+      overlay.classList.remove("show");
+      overlay.setAttribute("aria-hidden", "true");
+    });
     document.getElementById("exportBtn").addEventListener("click", () => {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -920,7 +1131,8 @@
       const file = e.target.files?.[0]; if (!file) return;
       try {
         const data = JSON.parse(await file.text());
-        state = { ...defaultState(), ...data }; saveState(); render(); toast("復元しました");
+        state = { ...defaultState(), ...data, taskLogs: Array.isArray(data.taskLogs) ? data.taskLogs : [] };
+        saveState(); render(); checkComplete(); toast("復元しました");
       } catch { toast("読み込みに失敗しました"); }
       e.target.value = "";
     });
@@ -931,6 +1143,7 @@
 
     renderSwatches();
     render();
+    checkComplete();
   </script>
 </body>
 </html>
