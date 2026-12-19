@@ -243,3 +243,694 @@
       padding: 8px 4px;
       font-size: 0.78rem;
       color: var(--muted);
+    }
+    nav.bottom button.active { color: var(--accent); font-weight: 700; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>My Room Care</h1>
+      <div class="date-sub" id="headerDate"></div>
+    </div>
+    <div class="points-badge" id="pointsBadge">0 pt</div>
+  </header>
+
+  <main>
+    <!-- 1. 今日 -->
+    <section id="tab-today" class="tab">
+      <div class="card">
+        <div class="row" style="justify-content: space-between;">
+          <h2 style="margin:0;">今日の気分チェック（1日1回 +10pt）</h2>
+          <span class="muted" id="firstCopingBadge"></span>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <button class="mood-btn" data-mood="low">🌧️ 低め</button>
+          <button class="mood-btn" data-mood="mid">🌤️ ふつう</button>
+          <button class="mood-btn" data-mood="high">☀️ いい感じ</button>
+        </div>
+        <div class="row" style="margin-top:10px; justify-content: space-between;">
+          <span class="muted">おすすめコーピング（3つ・同日同一ptは1回まで）</span>
+          <button class="soft" id="rerollBtn" style="padding:6px 10px;">3つ引き直す</button>
+        </div>
+        <div id="copingCandidates"></div>
+      </div>
+
+      <div class="card">
+        <h2>タスク追加</h2>
+        <div class="row">
+          <input id="taskTitle" placeholder="やること（例：薬を飲む）" style="flex: 2; min-width: 160px;" />
+          <input id="taskDue" type="date" />
+          <button class="primary" id="addTaskBtn">追加</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content: space-between;">
+          <h2 style="margin:0;">未完了タスク</h2>
+          <button class="soft hidden" id="undoBtn">直前の完了を取り消す</button>
+        </div>
+        <div id="taskList"></div>
+      </div>
+    </section>
+
+    <!-- 2. 部屋 -->
+    <section id="tab-room" class="tab hidden">
+      <div class="card">
+        <div class="row" style="justify-content: space-between;">
+          <h2 style="margin:0;">インテリアモード</h2>
+          <span class="muted" id="roomSurfaceSummary"></span>
+        </div>
+        <div class="room-stage" id="roomStage" style="margin-top:8px;">
+          <div class="slot slot-wall" id="slot-wall">壁：なし</div>
+          <div class="slot slot-light" id="slot-light">明かり：なし</div>
+          <div class="slot slot-souvenir" id="slot-souvenir">お土産：なし</div>
+          <div class="slot slot-shelf" id="slot-shelf">棚：なし</div>
+          <div class="slot slot-desk" id="slot-desk">机：なし</div>
+          <div class="slot slot-plant" id="slot-plant">植物：なし</div>
+        </div>
+
+        <div style="margin-top:12px;">
+          <div class="row" style="justify-content:space-between;">
+            <strong style="font-size:0.88rem;">壁紙の色を変える</strong>
+            <div class="row" id="wallSwatches"></div>
+            <input type="color" id="wallColorPicker" aria-label="壁紙の色" />
+            <button class="soft" id="resetWallColorBtn" style="padding:6px 10px;font-size:0.8rem;">戻す</button>
+          </div>
+          <div class="row" style="justify-content:space-between; margin-top:8px;">
+            <strong style="font-size:0.88rem;">床の色を変える</strong>
+            <div class="row" id="floorSwatches"></div>
+            <input type="color" id="floorColorPicker" aria-label="床の色" />
+            <button class="soft" id="resetFloorColorBtn" style="padding:6px 10px;font-size:0.8rem;">戻す</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>壁紙・床ショップ（購入してすぐ着せ替え）</h2>
+        <div class="shop-grid" id="surfaceShopGrid"></div>
+      </div>
+
+      <div class="card">
+        <h2>家具ガチャ（1回 30pt／重複時は+5pt変換）</h2>
+        <div class="row">
+          <button class="gold" id="gachaOneBtn">ガチャを1回引く（30pt）</button>
+          <span class="muted">家具50種＋壁紙/床（N 56% / R 26% / SSR 18%）</span>
+        </div>
+        <div class="gacha-result hidden" id="gachaResult"></div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content: space-between;">
+          <h2 style="margin:0;" id="invTitle">獲得済みアイテム一覧</h2>
+          <select id="invFilter">
+            <option value="all">すべて</option>
+            <option value="SSR">SSR・お土産</option>
+            <option value="R">レア(R)</option>
+            <option value="N">ノーマル(N)</option>
+          </select>
+        </div>
+        <div class="inv-grid" id="invGrid" style="margin-top:10px;"></div>
+      </div>
+    </section>
+
+    <!-- 3. コーピング＆ログ -->
+    <section id="tab-coping" class="tab hidden">
+      <div class="card">
+        <h2>コーピングを追加</h2>
+        <div class="row">
+          <select id="copingMood">
+            <option value="low">低め</option>
+            <option value="mid">ふつう</option>
+            <option value="high">いい感じ</option>
+          </select>
+          <input id="copingInput" placeholder="例：温かいお茶を飲む" style="flex: 1; min-width: 160px;" />
+          <button class="primary" id="addCopingBtn">追加</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>登録済みコーピング</h2>
+        <div id="copingList"></div>
+      </div>
+      <div class="card">
+        <h2>完了したコーピングログ</h2>
+        <div id="copingLogsList"></div>
+      </div>
+    </section>
+
+    <!-- 4. カレンダー・比較・設定 -->
+    <section id="tab-stats" class="tab hidden">
+      <div class="card">
+        <div class="cal-header">
+          <button class="soft" id="prevMonthBtn">◀</button>
+          <strong id="calMonthLabel"></strong>
+          <button class="soft" id="nextMonthBtn">▶</button>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+      </div>
+      <div class="card">
+        <h2>日ごと・週ごとの比較</h2>
+        <div class="compare-grid" id="compareGrid"></div>
+      </div>
+      <div class="card">
+        <h2>バックアップ＆削除</h2>
+        <div class="row">
+          <button class="soft" id="exportBtn">JSONバックアップ</button>
+          <button class="soft" id="importBtn">JSON復元</button>
+          <input type="file" id="importFile" accept="application/json" class="hidden" />
+          <button class="danger" id="resetBtn">全データ削除</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <nav class="bottom">
+    <button class="active" data-tab="today">今日</button>
+    <button data-tab="room">部屋・ガチャ</button>
+    <button data-tab="coping">コーピング</button>
+    <button data-tab="stats">カレンダー</button>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = "my_room_care_v1";
+    const MOOD_LABEL = { low: "低め", mid: "ふつう", high: "いい感じ" };
+    const MOOD_EMOJI = { low: "🌧️", mid: "🌤️", high: "☀️" };
+    const SLOT_LABEL = {
+      wall: "壁", light: "明かり", souvenir: "お土産",
+      shelf: "棚", desk: "机", plant: "植物"
+    };
+    const FIRST_COPING_MULTIPLIER = 2;
+
+    const WALL_PRESETS = ["#efe6d8", "#dce6e0", "#e6dfec", "#f3e2d8", "#3b4252"];
+    const FLOOR_PRESETS = ["#cbb492", "#b89872", "#8c735b", "#6e7a72", "#4a433d"];
+
+    const SURFACE_ITEMS = [
+      { id: "wp_linen", slot: "wallpaper", rarity: "N", icon: "🧻", name: "リネン壁紙", cost: 25, color: "#efe6d8", pattern: "" },
+      { id: "wp_stripe", slot: "wallpaper", rarity: "R", icon: "🎀", name: "ストライプ壁紙", cost: 45, color: "#dce6e0", pattern: "wall-stripe" },
+      { id: "wp_dot", slot: "wallpaper", rarity: "R", icon: "🫧", name: "ドット壁紙", cost: 45, color: "#e6dfec", pattern: "wall-dot" },
+      { id: "wp_kyoto", slot: "wallpaper", rarity: "SSR", icon: "🏮", name: "和紙・宵の藍", cost: 90, color: "#36455a", pattern: "wall-stripe" },
+      { id: "fl_oak", slot: "floor", rarity: "N", icon: "🪵", name: "オーク床", cost: 25, color: "#cbb492", pattern: "" },
+      { id: "fl_tile", slot: "floor", rarity: "R", icon: "🧱", name: "テラコッタタイル", cost: 50, color: "#c48b6b", pattern: "floor-tile" },
+      { id: "fl_walnut", slot: "floor", rarity: "SSR", icon: "🏛️", name: "ウォールナット床", cost: 85, color: "#5c4636", pattern: "floor-tile" },
+    ];
+
+    const FURNITURE_CATALOG = (() => {
+      const list = [];
+      const nNames = [
+        ["wall", "白壁ポスター"], ["wall", "コルクボード"], ["wall", "小さな時計"], ["wall", "ファブリック"], ["wall", "木製ミラー"],
+        ["light", "卓上ライト"], ["light", "クリップライト"], ["light", "キャンドル風"], ["light", "豆電球"], ["light", "紙ランプ"],
+        ["desk", "シンプル机"], ["desk", "折りたたみ机"], ["desk", "パイン材机"], ["desk", "学習机"], ["desk", "ローテーブル"],
+        ["plant", "サボテン"], ["plant", "ポトス"], ["plant", "多肉鉢"], ["plant", "アイビー"], ["plant", "ハーブ鉢"],
+        ["shelf", "文庫ラック"], ["shelf", "壁掛け棚"], ["shelf", "かご収納"], ["shelf", "CDスタンド"], ["shelf", "小物トレイ"],
+        ["souvenir", "貝殻トレイ"], ["souvenir", "旅のしおり"], ["souvenir", "切手フレーム"], ["souvenir", "絵はがき"], ["souvenir", "マグネット"]
+      ];
+      nNames.forEach(([slot, name], i) => list.push({ id: `n_${i}`, slot, rarity: "N", icon: "🪵", name }));
+
+      const rNames = [
+        ["wall", "油絵フレーム"], ["wall", "星空タペストリー"], ["wall", "真鍮フック"],
+        ["light", "暖色スタンド"], ["light", "ランタン風"], ["light", "ネオンサイン"],
+        ["desk", "北欧デスク"], ["desk", "カフェ机"], ["desk", "こたつ風机"],
+        ["plant", "モンステラ"], ["plant", "オリーブ鉢"], ["plant", "ガジュマル"],
+        ["shelf", "ガラス棚"], ["shelf", "レコード棚"]
+      ];
+      rNames.forEach(([slot, name], i) => list.push({ id: `r_${i}`, slot, rarity: "R", icon: "✨", name }));
+
+      const ssrNames = [
+        ["souvenir", "🇫🇷 パリのガラスドーム"],
+        ["souvenir", "🇯🇵 京都の金箔扇子"],
+        ["souvenir", "🇮🇹 ヴェネチアの仮面"],
+        ["souvenir", "🇪🇬 カイロの砂時計"],
+        ["souvenir", "🇧🇪 ベルギーのオルゴール"],
+        ["souvenir", "🇳🇿 テカポの星図"]
+      ];
+      ssrNames.forEach(([slot, name], i) => list.push({ id: `ssr_${i}`, slot, rarity: "SSR", icon: "🧳", name }));
+      return [...list, ...SURFACE_ITEMS];
+    })();
+
+    const defaultState = () => ({
+      points: 0,
+      lastBonusDate: null,
+      currentMood: "mid",
+      offeredCopings: [],
+      copingLogs: [],
+      moodLogs: [],
+      completionLogs: [],
+      tasks: [{ id: crypto.randomUUID(), title: "水をコップ1杯飲む", due: todayStr(), done: false }],
+      copings: {
+        low: ["深呼吸を3回する", "毛布にくるまる", "目を閉じて1分休む", "白湯を飲む"],
+        mid: ["机の上を1分片付ける", "ストレッチする", "好きな曲を1曲聴く", "窓を開けて換気する"],
+        high: ["やりたかったことを15分進める", "散歩に出る", "感謝メモを1行書く", "写真を1枚撮る"],
+      },
+      ownedItems: ["wp_linen", "fl_oak"],
+      equipped: {
+        wall: null, light: null, souvenir: null, shelf: null, desk: null, plant: null,
+        wallpaper: "wp_linen", floor: "fl_oak"
+      },
+      customColors: { wall: "#efe6d8", floor: "#cbb492" },
+      lastGacha: null,
+    });
+
+    let state = loadState();
+    let lastUndo = null;
+    let calCursor = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+
+    function todayStr(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+    function nowTimeStr() {
+      const d = new Date();
+      return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    }
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const base = defaultState();
+        if (!raw) return base;
+        const parsed = JSON.parse(raw);
+        return {
+          ...base,
+          ...parsed,
+          equipped: { ...base.equipped, ...(parsed.equipped || {}) },
+          customColors: { ...base.customColors, ...(parsed.customColors || {}) },
+          copings: { ...base.copings, ...(parsed.copings || {}) },
+        };
+      } catch {
+        return defaultState();
+      }
+    }
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+    function rarityTag(r) {
+      if (r === "SSR") return `<span class="tag tag-ssr">SSR</span>`;
+      if (r === "R") return `<span class="tag tag-r">R</span>`;
+      return `<span class="tag tag-n">N</span>`;
+    }
+    function drawThreeCopings(mood) {
+      const pool = [...(state.copings[mood] || [])];
+      if (!pool.length) return ["深呼吸を1回する"];
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      return pool.slice(0, 3);
+    }
+    function isCopingDoneToday(mood, text) {
+      const t = todayStr();
+      return state.copingLogs.some(l => l.date === t && l.mood === mood && l.text === text);
+    }
+    function hasFirstCopingToday() {
+      const t = todayStr();
+      return state.copingLogs.some(l => l.date === t);
+    }
+    function countRange(logs, startOffset, endOffset) {
+      const start = todayStr(startOffset);
+      const end = todayStr(endOffset);
+      return logs.filter(x => x.date >= start && x.date <= end).length;
+    }
+
+    function applyRoomSurfaceStyle() {
+      const stage = document.getElementById("roomStage");
+      const wp = SURFACE_ITEMS.find(i => i.id === state.equipped.wallpaper);
+      const fl = SURFACE_ITEMS.find(i => i.id === state.equipped.floor);
+      stage.className = "room-stage";
+      if (wp?.pattern) stage.classList.add(wp.pattern);
+      if (fl?.pattern) stage.classList.add(fl.pattern);
+      stage.style.setProperty("--wall-color", state.customColors.wall || wp?.color || "#efe6d8");
+      stage.style.setProperty("--floor-color", state.customColors.floor || fl?.color || "#cbb492");
+
+      document.getElementById("wallColorPicker").value = state.customColors.wall || "#efe6d8";
+      document.getElementById("floorColorPicker").value = state.customColors.floor || "#cbb492";
+      document.getElementById("roomSurfaceSummary").textContent =
+        `壁：${wp ? wp.name : "標準"} / 床：${fl ? fl.name : "標準"}`;
+    }
+
+    function renderSwatches() {
+      const build = (containerId, colors, targetKey) => {
+        const box = document.getElementById(containerId);
+        box.innerHTML = "";
+        colors.forEach(hex => {
+          const b = document.createElement("button");
+          b.className = "swatch-dot";
+          b.style.background = hex;
+          b.title = hex;
+          b.onclick = () => {
+            state.customColors[targetKey] = hex;
+            saveState();
+            applyRoomSurfaceStyle();
+          };
+          box.appendChild(b);
+        });
+      };
+      build("wallSwatches", WALL_PRESETS, "wall");
+      build("floorSwatches", FLOOR_PRESETS, "floor");
+    }
+
+    function render() {
+      const d = new Date();
+      document.getElementById("headerDate").textContent =
+        `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日（${["日","月","火","水","木","金","土"][d.getDay()]}）`;
+      document.getElementById("pointsBadge").textContent = `${state.points} pt`;
+      document.getElementById("firstCopingBadge").textContent =
+        !hasFirstCopingToday() ? `本日1回目 ${FIRST_COPING_MULTIPLIER}倍チャンス！` : "本日1回目ボーナス済み";
+
+      document.querySelectorAll(".mood-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.mood === state.currentMood);
+      });
+
+      if (!state.offeredCopings.length) state.offeredCopings = drawThreeCopings(state.currentMood);
+      const candWrap = document.getElementById("copingCandidates");
+      candWrap.innerHTML = "";
+      state.offeredCopings.forEach(text => {
+        const doneToday = isCopingDoneToday(state.currentMood, text);
+        const row = document.createElement("div");
+        row.className = "coping-card-item";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = doneToday;
+        cb.disabled = doneToday;
+        cb.addEventListener("change", () => {
+          if (isCopingDoneToday(state.currentMood, text)) return;
+          const firstToday = !hasFirstCopingToday();
+          const earned = firstToday ? 5 * FIRST_COPING_MULTIPLIER : 5;
+          state.points += earned;
+          state.copingLogs.unshift({
+            id: crypto.randomUUID(), date: todayStr(), time: nowTimeStr(),
+            mood: state.currentMood, text, points: earned, isFirstOfDay: firstToday
+          });
+          saveState(); render();
+          toast(firstToday ? `初回${FIRST_COPING_MULTIPLIER}倍！+${earned}pt` : `完了！+${earned}pt`);
+        });
+        const label = document.createElement("div");
+        label.style.flex = "1";
+        label.innerHTML = `<div style="font-weight:600;">${escapeHtml(text)}</div><div class="muted">${doneToday ? "本日ポイント獲得済み" : "チェックで完了"}</div>`;
+        row.append(cb, label);
+        candWrap.appendChild(row);
+      });
+
+      // Tasks
+      const taskList = document.getElementById("taskList");
+      taskList.innerHTML = "";
+      if (!state.tasks.length) taskList.innerHTML = `<p class="muted">未完了タスクはありません。おつかれさまです！</p>`;
+      state.tasks.forEach(task => {
+        const div = document.createElement("div");
+        div.className = "task-item";
+        div.innerHTML = `
+          <input type="checkbox" aria-label="完了" />
+          <div class="task-meta">
+            <div class="task-title"></div>
+            <div class="task-due">期限：${escapeHtml(task.due || "未定")}</div>
+          </div>
+          <button class="danger" style="padding:6px 10px;font-size:0.8rem;">削除</button>
+        `;
+        div.querySelector(".task-title").textContent = task.title;
+        div.querySelector('input[type="checkbox"]').addEventListener("change", () => {
+          lastUndo = { task, prevPoints: state.points };
+          state.tasks = state.tasks.filter(t => t.id !== task.id);
+          state.points += 20;
+          state.completionLogs.push({ date: todayStr(), points: 20 });
+          saveState(); render(); toast("完了！+20pt");
+        });
+        div.querySelector("button.danger").addEventListener("click", () => {
+          state.tasks = state.tasks.filter(t => t.id !== task.id);
+          saveState(); render();
+        });
+        taskList.appendChild(div);
+      });
+      document.getElementById("undoBtn").classList.toggle("hidden", !lastUndo);
+
+      // Room slots & surface
+      Object.entries(SLOT_LABEL).forEach(([slot, label]) => {
+        const item = FURNITURE_CATALOG.find(i => i.id === state.equipped[slot]);
+        document.getElementById(`slot-${slot}`).textContent = `${label}：${item ? `${item.icon} ${item.name}` : "なし"}`;
+      });
+      applyRoomSurfaceStyle();
+
+      // Surface shop
+      const shopGrid = document.getElementById("surfaceShopGrid");
+      shopGrid.innerHTML = "";
+      SURFACE_ITEMS.forEach(item => {
+        const owned = state.ownedItems.includes(item.id);
+        const eq = state.equipped[item.slot] === item.id;
+        const card = document.createElement("div");
+        card.className = `item-card ${eq ? "equipped" : ""}`;
+        card.innerHTML = `
+          <div>${rarityTag(item.rarity)} <span class="muted">${item.slot === "wallpaper" ? "壁紙" : "床"}</span></div>
+          <div style="font-weight:700;margin:4px 0;">${item.icon} ${escapeHtml(item.name)}</div>
+          <div class="muted">${owned ? (eq ? "使用中" : "所持済み") : `${item.cost} pt`}</div>
+          <div style="margin-top:6px;"></div>
+        `;
+        const btn = document.createElement("button");
+        btn.style.width = "100%";
+        btn.style.padding = "6px 8px";
+        btn.style.fontSize = "0.78rem";
+        if (owned) {
+          btn.textContent = eq ? "使用中" : "着せ替える";
+          btn.className = "soft";
+          btn.onclick = () => {
+            state.equipped[item.slot] = item.id;
+            state.customColors[item.slot === "wallpaper" ? "wall" : "floor"] = item.color;
+            saveState(); render();
+          };
+        } else {
+          btn.textContent = "購入";
+          btn.className = "primary";
+          btn.disabled = state.points < item.cost;
+          btn.onclick = () => {
+            state.points -= item.cost;
+            state.ownedItems.push(item.id);
+            state.equipped[item.slot] = item.id;
+            state.customColors[item.slot === "wallpaper" ? "wall" : "floor"] = item.color;
+            saveState(); render();
+            toast(`${item.name}を購入＆着せ替え！`);
+          };
+        }
+        card.lastElementChild.appendChild(btn);
+        shopGrid.appendChild(card);
+      });
+
+      // Gacha
+      document.getElementById("gachaOneBtn").disabled = state.points < 30;
+      const gRes = document.getElementById("gachaResult");
+      if (state.lastGacha) {
+        gRes.classList.remove("hidden");
+        gRes.innerHTML = `${rarityTag(state.lastGacha.rarity)} <strong>${escapeHtml(state.lastGacha.name)}</strong> <span class="muted">（${state.lastGacha.note}）</span>`;
+      } else {
+        gRes.classList.add("hidden");
+      }
+
+      // Inventory
+      const filter = document.getElementById("invFilter").value;
+      document.getElementById("invTitle").textContent =
+        `獲得済みアイテム一覧（${state.ownedItems.length} / ${FURNITURE_CATALOG.length}種）`;
+      const invGrid = document.getElementById("invGrid");
+      invGrid.innerHTML = "";
+      const ownedCatalog = FURNITURE_CATALOG.filter(
+        i => state.ownedItems.includes(i.id) && (filter === "all" || i.rarity === filter)
+      );
+      if (!ownedCatalog.length) invGrid.innerHTML = `<p class="muted">該当するアイテムはまだありません。</p>`;
+      ownedCatalog.forEach(item => {
+        const eq = state.equipped[item.slot] === item.id;
+        const slotName = item.slot === "wallpaper" ? "壁紙" : item.slot === "floor" ? "床" : SLOT_LABEL[item.slot];
+        const card = document.createElement("div");
+        card.className = `inv-item ${eq ? "equipped" : ""}`;
+        card.innerHTML = `
+          <div>${rarityTag(item.rarity)} <span class="muted">${slotName}</span></div>
+          <div style="font-weight:700;margin:4px 0;">${item.icon} ${escapeHtml(item.name)}</div>
+          <button class="soft" style="width:100%;padding:5px 8px;font-size:0.78rem;">${eq ? "外す" : "配置する"}</button>
+        `;
+        card.querySelector("button").addEventListener("click", () => {
+          if (item.slot === "wallpaper" || item.slot === "floor") {
+            state.equipped[item.slot] = item.id;
+            state.customColors[item.slot === "wallpaper" ? "wall" : "floor"] = item.color;
+          } else {
+            state.equipped[item.slot] = eq ? null : item.id;
+          }
+          saveState(); render();
+        });
+        invGrid.appendChild(card);
+      });
+
+      // Coping list & logs
+      const copingList = document.getElementById("copingList");
+      copingList.innerHTML = "";
+      ["low", "mid", "high"].forEach(mood => {
+        const wrap = document.createElement("div");
+        wrap.style.marginBottom = "10px";
+        wrap.innerHTML = `<div style="font-weight:700;margin-bottom:4px;">${MOOD_EMOJI[mood]} ${MOOD_LABEL[mood]}</div>`;
+        (state.copings[mood] || []).forEach((text, idx) => {
+          const row = document.createElement("div");
+          row.className = "row";
+          row.style.marginBottom = "4px";
+          const span = document.createElement("span");
+          span.textContent = `・${text}`;
+          span.style.flex = "1";
+          const del = document.createElement("button");
+          del.textContent = "削除"; del.className = "danger";
+          del.style.padding = "4px 8px"; del.style.fontSize = "0.78rem";
+          del.onclick = () => { state.copings[mood].splice(idx, 1); saveState(); render(); };
+          row.append(span, del); wrap.appendChild(row);
+        });
+        copingList.appendChild(wrap);
+      });
+
+      const logsEl = document.getElementById("copingLogsList");
+      logsEl.innerHTML = !state.copingLogs.length
+        ? `<p class="muted">まだ完了ログはありません。</p>`
+        : state.copingLogs.slice(0, 50).map(l =>
+            `<div class="log-row"><strong>${l.date} ${l.time}</strong> ${MOOD_EMOJI[l.mood] || ""} ${escapeHtml(l.text)} <span class="muted">(+${l.points}pt${l.isFirstOfDay ? "・初回倍率" : ""})</span></div>`
+          ).join("");
+
+      renderCalendar();
+      const todayDone = countRange(state.completionLogs, 0, 0);
+      const ydayDone = countRange(state.completionLogs, -1, -1);
+      const weekDone = countRange(state.completionLogs, -6, 0);
+      const prevWeekDone = countRange(state.completionLogs, -13, -7);
+      document.getElementById("compareGrid").innerHTML = `
+        <div class="stat"><span class="muted">今日 vs 昨日（タスク完了）</span><strong>${todayDone} 件</strong><span class="muted">昨日：${ydayDone} 件</span></div>
+        <div class="stat"><span class="muted">直近7日 vs 前7日</span><strong>${weekDone} 件</strong><span class="muted">前週：${prevWeekDone} 件</span></div>
+      `;
+    }
+
+    function renderCalendar() {
+      const y = calCursor.getFullYear(), m = calCursor.getMonth();
+      document.getElementById("calMonthLabel").textContent = `${y}年${m + 1}月`;
+      const moodByDate = {};
+      state.moodLogs.forEach(entry => { moodByDate[entry.date] = entry.mood; });
+      const firstDow = new Date(y, m, 1).getDay();
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const today = todayStr();
+      const grid = document.getElementById("calGrid");
+      grid.innerHTML = ["日","月","火","水","木","金","土"].map(d => `<div class="cal-dow">${d}</div>`).join("");
+      for (let i = 0; i < firstDow; i++) grid.innerHTML += `<div></div>`;
+      for (let day = 1; day <= daysInMonth; day++) {
+        const key = `${y}-${String(m + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        const mood = moodByDate[key];
+        grid.innerHTML += `<div class="cal-day ${key === today ? "today" : ""}"><div>${day}</div><div style="font-size:1rem;">${mood ? MOOD_EMOJI[mood] : "・"}</div></div>`;
+      }
+    }
+
+    // Color controls
+    document.getElementById("wallColorPicker").addEventListener("input", (e) => {
+      state.customColors.wall = e.target.value; saveState(); applyRoomSurfaceStyle();
+    });
+    document.getElementById("floorColorPicker").addEventListener("input", (e) => {
+      state.customColors.floor = e.target.value; saveState(); applyRoomSurfaceStyle();
+    });
+    document.getElementById("resetWallColorBtn").addEventListener("click", () => {
+      const wp = SURFACE_ITEMS.find(i => i.id === state.equipped.wallpaper);
+      state.customColors.wall = wp?.color || "#efe6d8"; saveState(); applyRoomSurfaceStyle();
+    });
+    document.getElementById("resetFloorColorBtn").addEventListener("click", () => {
+      const fl = SURFACE_ITEMS.find(i => i.id === state.equipped.floor);
+      state.customColors.floor = fl?.color || "#cbb492"; saveState(); applyRoomSurfaceStyle();
+    });
+
+    // Events
+    document.querySelectorAll(".mood-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const mood = btn.dataset.mood;
+        state.currentMood = mood;
+        const today = todayStr();
+        state.moodLogs.push({ date: today, mood });
+        let msg = `気分「${MOOD_LABEL[mood]}」を記録`;
+        if (state.lastBonusDate !== today) { state.lastBonusDate = today; state.points += 10; msg += "＆ログインボーナス +10pt！"; }
+        state.offeredCopings = drawThreeCopings(mood);
+        saveState(); render(); toast(msg);
+      });
+    });
+    document.getElementById("rerollBtn").addEventListener("click", () => {
+      state.offeredCopings = drawThreeCopings(state.currentMood); saveState(); render();
+    });
+    document.getElementById("addTaskBtn").addEventListener("click", () => {
+      const input = document.getElementById("taskTitle");
+      const due = document.getElementById("taskDue").value || todayStr();
+      const title = input.value.trim();
+      if (!title) return;
+      state.tasks.push({ id: crypto.randomUUID(), title, due, done: false });
+      input.value = ""; saveState(); render(); toast("タスクを追加しました");
+    });
+    document.getElementById("undoBtn").addEventListener("click", () => {
+      if (!lastUndo) return;
+      state.tasks.unshift(lastUndo.task); state.points = lastUndo.prevPoints; state.completionLogs.pop();
+      lastUndo = null; saveState(); render(); toast("完了を取り消しました");
+    });
+    document.getElementById("gachaOneBtn").addEventListener("click", () => {
+      if (state.points < 30) return;
+      state.points -= 30;
+      const r = Math.random();
+      const rarity = r < 0.18 ? "SSR" : r < 0.44 ? "R" : "N";
+      const pool = FURNITURE_CATALOG.filter(i => i.rarity === rarity);
+      const picked = pool[Math.floor(Math.random() * pool.length)];
+      const owned = state.ownedItems.includes(picked.id);
+      let note = "NEW！";
+      if (!owned) {
+        state.ownedItems.push(picked.id);
+        state.equipped[picked.slot] = picked.id;
+        if (picked.slot === "wallpaper") state.customColors.wall = picked.color;
+        if (picked.slot === "floor") state.customColors.floor = picked.color;
+      } else {
+        state.points += 5; note = "重複 → +5pt変換";
+      }
+      state.lastGacha = { ...picked, note };
+      saveState(); render(); toast(`${picked.name}（${note}）`);
+    });
+    document.getElementById("invFilter").addEventListener("change", render);
+    document.getElementById("addCopingBtn").addEventListener("click", () => {
+      const mood = document.getElementById("copingMood").value;
+      const input = document.getElementById("copingInput");
+      const text = input.value.trim();
+      if (!text) return;
+      state.copings[mood].push(text); input.value = ""; saveState(); render(); toast("コーピングを追加しました");
+    });
+    document.getElementById("prevMonthBtn").addEventListener("click", () => {
+      calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth() - 1, 1); renderCalendar();
+    });
+    document.getElementById("nextMonthBtn").addEventListener("click", () => {
+      calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth() + 1, 1); renderCalendar();
+    });
+    document.querySelectorAll("nav.bottom button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll("nav.bottom button").forEach(b => b.classList.toggle("active", b === btn));
+        document.querySelectorAll(".tab").forEach(sec => sec.classList.toggle("hidden", sec.id !== `tab-${target}`));
+      });
+    });
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href = url; a.download = `my-room-care-${todayStr()}.json`; a.click();
+      URL.revokeObjectURL(url);
+    });
+    document.getElementById("importBtn").addEventListener("click", () => document.getElementById("importFile").click());
+    document.getElementById("importFile").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0]; if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        state = { ...defaultState(), ...data }; saveState(); render(); toast("復元しました");
+      } catch { toast("読み込みに失敗しました"); }
+      e.target.value = "";
+    });
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      if (!confirm("全データを削除しますか？")) return;
+      localStorage.removeItem(STORAGE_KEY); state = defaultState(); lastUndo = null; render(); toast("削除しました");
+    });
+
+    renderSwatches();
+    render();
+  </script>
+</body>
+</html>
