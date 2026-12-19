@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f5efe6" />
+  <title>My Room Care</title>
+  <style>
+    :root {
+      --bg: #f5efe6;
+      --card: #fffdf9;
+      --ink: #2c2a27;
+      --muted: #6e685f;
+      --accent: #4f7a68;
+      --accent-soft: #e3eee8;
+      --warn: #b5654d;
+      --border: #e5ddd0;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding-bottom: 84px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(245, 239, 230, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    h1 { font-size: 1.05rem; margin: 0; }
+    .points-badge {
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+    }
+    main { max-width: 640px; margin: 0 auto; padding: 14px; display: grid; gap: 14px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+    .card h2 { font-size: 0.98rem; margin: 0 0 10px; }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    button, input, select {
+      font: inherit;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      background: #fff;
+      color: var(--ink);
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    button.soft { background: var(--accent-soft); color: var(--ink); border-color: transparent; }
+    button.danger { background: #fff3f0; color: var(--warn); border-color: #f0cfc6; }
+    .mood-btn { flex: 1; min-width: 92px; padding: 12px 8px; text-align: center; }
+    .mood-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .coping-box {
+      background: var(--accent-soft);
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 10px;
+      font-weight: 600;
+    }
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 4px;
+      border-bottom: 1px solid var(--border);
+    }
+    .task-item:last-child { border-bottom: none; }
+    .task-item input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent); }
+    .task-meta { flex: 1; min-width: 0; }
+    .task-title { font-weight: 600; word-break: break-word; }
+    .task-due { font-size: 0.8rem; color: var(--muted); }
+    .room-stage {
+      position: relative;
+      height: 220px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #efe6d8 0%, #efe6d8 64%, #d6c3a5 64%, #cbb492 100%);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      padding: 12px;
+    }
+    .slot {
+      position: absolute;
+      padding: 6px 10px;
+      border-radius: 12px;
+      background: rgba(255,253,249,0.92);
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .slot-wall { top: 18px; left: 16px; }
+    .slot-light { top: 18px; right: 16px; }
+    .slot-desk { bottom: 26px; left: 50%; transform: translateX(-50%); }
+    .slot-plant { bottom: 22px; right: 18px; }
+    .shop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+    .item-card { border: 1px solid var(--border); border-radius: 12px; padding: 10px; background: #fff; }
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat { background: var(--accent-soft); border-radius: 12px; padding: 10px; }
+    .stat strong { display: block; font-size: 1.25rem; }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 78px;
+      transform: translateX(-50%);
+      background: #2c2a27;
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      z-index: 30;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
+    nav.bottom {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+      z-index: 20;
+    }
+    nav.bottom button {
+      border: none;
+      background: transparent;
+      padding: 8px 4px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    nav.bottom button.active { color: var(--accent); font-weight: 700; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>My Room Care</h1>
+    <div class="points-badge" id="pointsBadge">0 pt</div>
+  </header>
+
+  <main>
+    <!-- 1. 今日 -->
+    <section id="tab-today" class="tab">
+      <div class="card">
+        <h2>今日の気分チェック（1日1回 +10pt）</h2>
+        <div class="row">
+          <button class="mood-btn" data-mood="low">🌧️ 低め</button>
+          <button class="mood-btn" data-mood="mid">🌤️ ふつう</button>
+          <button class="mood-btn" data-mood="high">☀️ いい感じ</button>
+        </div>
+        <div class="coping-box" id="copingText">気分を選ぶと、おすすめコーピングが出ます</div>
+        <div class="row" style="margin-top: 8px;">
+          <button class="soft" id="rerollBtn">別の案にする</button>
+          <button class="soft" id="doneCopingBtn">やった！（+5pt）</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>タスク追加</h2>
+        <div class="row">
+          <input id="taskTitle" placeholder="やること（例：薬を飲む）" style="flex: 2; min-width: 160px;" />
+          <input id="taskDue" type="date" />
+          <button class="primary" id="addTaskBtn">追加</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content: space-between;">
+          <h2 style="margin:0;">未完了タスク</h2>
+          <button class="soft hidden" id="undoBtn">直前の完了を取り消す</button>
+        </div>
+        <div id="taskList"></div>
+      </div>
+    </section>
+
+    <!-- 2. 部屋 -->
+    <section id="tab-room" class="tab hidden">
+      <div class="card">
+        <h2>インテリアモード</h2>
+        <div class="room-stage">
+          <div class="slot slot-wall" id="slot-wall">🖼️ 壁：なし</div>
+          <div class="slot slot-light" id="slot-light">💡 明かり：なし</div>
+          <div class="slot slot-desk" id="slot-desk">🪑 机：なし</div>
+          <div class="slot slot-plant" id="slot-plant">🌱 植物：なし</div>
+        </div>
+        <p class="muted" style="margin-top:8px;">所持アイテムをタップすると配置／外すを切り替えられます。</p>
+      </div>
+      <div class="card">
+        <h2>家具ショップ</h2>
+        <div class="shop-grid" id="shopGrid"></div>
+      </div>
+    </section>
+
+    <!-- 3. コーピング -->
+    <section id="tab-coping" class="tab hidden">
+      <div class="card">
+        <h2>コーピングを追加</h2>
+        <div class="row">
+          <select id="copingMood">
+            <option value="low">低め</option>
+            <option value="mid">ふつう</option>
+            <option value="high">いい感じ</option>
+          </select>
+          <input id="copingInput" placeholder="例：温かいお茶を飲む" style="flex: 1; min-width: 160px;" />
+          <button class="primary" id="addCopingBtn">追加</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>登録済みコーピング</h2>
+        <div id="copingList"></div>
+      </div>
+    </section>
+
+    <!-- 4. 比較・設定 -->
+    <section id="tab-stats" class="tab hidden">
+      <div class="card">
+        <h2>日ごと・週ごとの比較</h2>
+        <div class="compare-grid" id="compareGrid"></div>
+      </div>
+      <div class="card">
+        <h2>プライバシー＆データ管理</h2>
+        <p class="muted">外部通信・サーバー送信・トラッキングは一切ありません。データは端末のブラウザ内にのみ保存されます。</p>
+        <div class="row">
+          <button class="soft" id="exportBtn">JSONバックアップ</button>
+          <button class="soft" id="importBtn">JSON復元</button>
+          <input type="file" id="importFile" accept="application/json" class="hidden" />
+          <button class="danger" id="resetBtn">全データ削除</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <nav class="bottom">
+    <button class="active" data-tab="today">今日</button>
+    <button data-tab="room">部屋</button>
+    <button data-tab="coping">コーピング</button>
+    <button data-tab="stats">比較・設定</button>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = "my_room_care_v1";
+    const SHOP_ITEMS = [
+      { id: "poster", slot: "wall", label: "🖼️ アートポスター", cost: 30 },
+      { id: "lamp", slot: "light", label: "💡 暖色スタンド", cost: 50 },
+      { id: "desk", slot: "desk", label: "🪑 木のデスク", cost: 70 },
+      { id: "plant", slot: "plant", label: "🌱 モンステラ", cost: 40 },
+    ];
+    const MOOD_LABEL = { low: "低め", mid: "ふつう", high: "いい感じ" };
+
+    const defaultState = () => ({
+      points: 0,
+      lastBonusDate: null,
+      currentMood: "mid",
+      lastCoping: null,
+      moodLogs: [],        // { date, mood }
+      completionLogs: [],  // { date, points }
+      tasks: [
+        { id: crypto.randomUUID(), title: "水をコップ1杯飲む", due: todayStr(), done: false },
+      ],
+      copings: {
+        low: ["深呼吸を3回する", "毛布にくるまる", "目を閉じて1分休む"],
+        mid: ["机の上を1分片付ける", "ストレッチする", "好きな曲を1曲聴く"],
+        high: ["やりたかったことを15分進める", "散歩に出る", "感謝メモを1行書く"],
+      },
+      ownedItems: [],
+      equipped: { wall: null, light: null, desk: null, plant: null },
+    });
+
+    let state = loadState();
+    let lastUndo = null;
+
+    function todayStr(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        return { ...defaultState(), ...JSON.parse(raw) };
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove("show"), 1800);
+    }
+
+    function pickCoping(mood) {
+      const pool = state.copings[mood] || [];
+      if (!pool.length) return "深呼吸を1回する";
+      const candidates = pool.length > 1 ? pool.filter(x => x !== state.lastCoping) : pool;
+      const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+      state.lastCoping = chosen;
+      return chosen;
+    }
+
+    function countRange(logs, startOffset, endOffset) {
+      const start = todayStr(startOffset);
+      const end = todayStr(endOffset);
+      return logs.filter(x => x.date >= start && x.date <= end).length;
+    }
+
+    function render() {
+      document.getElementById("pointsBadge").textContent = `${state.points} pt`;
+
+      // Mood buttons
+      document.querySelectorAll(".mood-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.mood === state.currentMood);
+      });
+      document.getElementById("copingText").textContent =
+        state.lastCoping ? `おすすめ：${state.lastCoping}` : `おすすめ：${pickCoping(state.currentMood)}`;
+
+      // Tasks
+      const taskList = document.getElementById("taskList");
+      taskList.innerHTML = "";
+      if (!state.tasks.length) {
+        taskList.innerHTML = `<p class="muted">未完了タスクはありません。おつかれさまです！</p>`;
+      }
+      state.tasks.forEach(task => {
+        const div = document.createElement("div");
+        div.className = "task-item";
+        div.innerHTML = `
+          <input type="checkbox" aria-label="完了" />
+          <div class="task-meta">
+            <div class="task-title"></div>
+            <div class="task-due">期限：${task.due || "未定"}</div>
+          </div>
+          <button class="danger" style="padding:6px 10px;font-size:0.8rem;">削除</button>
+        `;
+        div.querySelector(".task-title").textContent = task.title;
+        div.querySelector('input[type="checkbox"]').addEventListener("change", () => {
+          lastUndo = { task, prevPoints: state.points };
+          state.tasks = state.tasks.filter(t => t.id !== task.id);
+          state.points += 20;
+          state.completionLogs.push({ date: todayStr(), points: 20 });
+          saveState();
+          render();
+          toast("完了！+20pt");
+        });
+        div.querySelector("button.danger").addEventListener("click", () => {
+          state.tasks = state.tasks.filter(t => t.id !== task.id);
+          saveState();
+          render();
+        });
+        taskList.appendChild(div);
+      });
+      document.getElementById("undoBtn").classList.toggle("hidden", !lastUndo);
+
+      // Room slots
+      const slots = { wall: "壁", light: "明かり", desk: "机", plant: "植物" };
+      Object.entries(slots).forEach(([slot, label]) => {
+        const itemId = state.equipped[slot];
+        const item = SHOP_ITEMS.find(i => i.id === itemId);
+        const el = document.getElementById(`slot-${slot}`);
+        el.textContent = `${label}：${item ? item.label : "なし"}`;
+        el.onclick = () => {
+          if (!itemId) return;
+          state.equipped[slot] = null;
+          saveState();
+          render();
+          toast(`${label}を外しました`);
+        };
+      });
+
+      // Shop
+      const shopGrid = document.getElementById("shopGrid");
+      shopGrid.innerHTML = "";
+      SHOP_ITEMS.forEach(item => {
+        const owned = state.ownedItems.includes(item.id);
+        const equipped = state.equipped[item.slot] === item.id;
+        const card = document.createElement("div");
+        card.className = "item-card";
+        card.innerHTML = `
+          <div style="font-weight:700;">${item.label}</div>
+          <div class="muted">${owned ? (equipped ? "配置中" : "所持済み") : `${item.cost} pt`}</div>
+          <div style="margin-top:8px;"></div>
+        `;
+        const btn = document.createElement("button");
+        btn.style.width = "100%";
+        if (owned) {
+          btn.textContent = equipped ? "外す" : "配置する";
+          btn.className = "soft";
+          btn.onclick = () => {
+            state.equipped[item.slot] = equipped ? null : item.id;
+            saveState();
+            render();
+          };
+        } else {
+          btn.textContent = "購入";
+          btn.className = "primary";
+          btn.disabled = state.points < item.cost;
+          btn.onclick = () => {
+            state.points -= item.cost;
+            state.ownedItems.push(item.id);
+            state.equipped[item.slot] = item.id;
+            saveState();
+            render();
+            toast(`${item.label}を配置！`);
+          };
+        }
+        card.lastElementChild.appendChild(btn);
+        shopGrid.appendChild(card);
+      });
+
+      // Coping list
+      const copingList = document.getElementById("copingList");
+      copingList.innerHTML = "";
+      ["low", "mid", "high"].forEach(mood => {
+        const wrap = document.createElement("div");
+        wrap.style.marginBottom = "12px";
+        wrap.innerHTML = `<div style="font-weight:700;margin-bottom:4px;">${MOOD_LABEL[mood]}</div>`;
+        (state.copings[mood] || []).forEach((text, idx) => {
+          const row = document.createElement("div");
+          row.className = "row";
+          row.style.marginBottom = "6px";
+          const span = document.createElement("span");
+          span.textContent = `・${text}`;
+          span.style.flex = "1";
+          const del = document.createElement("button");
+          del.textContent = "削除";
+          del.className = "danger";
+          del.style.padding = "4px 8px";
+          del.style.fontSize = "0.78rem";
+          del.onclick = () => {
+            state.copings[mood].splice(idx, 1);
+            saveState();
+            render();
+          };
+          row.append(span, del);
+          wrap.appendChild(row);
+        });
+        copingList.appendChild(wrap);
+      });
+
+      // Stats comparison
+      const todayDone = countRange(state.completionLogs, 0, 0);
+      const ydayDone = countRange(state.completionLogs, -1, -1);
+      const weekDone = countRange(state.completionLogs, -6, 0);
+      const prevWeekDone = countRange(state.completionLogs, -13, -7);
+      document.getElementById("compareGrid").innerHTML = `
+        <div class="stat"><span class="muted">今日 vs 昨日（完了数）</span><strong>${todayDone} 件</strong><span class="muted">昨日：${ydayDone} 件</span></div>
+        <div class="stat"><span class="muted">直近7日 vs 前7日</span><strong>${weekDone} 件</strong><span class="muted">前週：${prevWeekDone} 件</span></div>
+      `;
+    }
+
+    // Events
+    document.querySelectorAll(".mood-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const mood = btn.dataset.mood;
+        state.currentMood = mood;
+        const today = todayStr();
+        state.moodLogs.push({ date: today, mood });
+        let msg = `気分「${MOOD_LABEL[mood]}」を記録`;
+        if (state.lastBonusDate !== today) {
+          state.lastBonusDate = today;
+          state.points += 10;
+          msg += "＆ログインボーナス +10pt！";
+        }
+        state.lastCoping = pickCoping(mood);
+        saveState();
+        render();
+        toast(msg);
+      });
+    });
+
+    document.getElementById("rerollBtn").addEventListener("click", () => {
+      state.lastCoping = pickCoping(state.currentMood);
+      saveState();
+      render();
+    });
+
+    document.getElementById("doneCopingBtn").addEventListener("click", () => {
+      state.points += 5;
+      saveState();
+      render();
+      toast("コーピング達成！+5pt");
+    });
+
+    document.getElementById("addTaskBtn").addEventListener("click", () => {
+      const input = document.getElementById("taskTitle");
+      const due = document.getElementById("taskDue").value || todayStr();
+      const title = input.value.trim();
+      if (!title) return;
+      state.tasks.push({ id: crypto.randomUUID(), title, due, done: false });
+      input.value = "";
+      saveState();
+      render();
+      toast("タスクを追加しました");
+    });
+
+    document.getElementById("undoBtn").addEventListener("click", () => {
+      if (!lastUndo) return;
+      state.tasks.unshift(lastUndo.task);
+      state.points = lastUndo.prevPoints;
+      state.completionLogs.pop();
+      lastUndo = null;
+      saveState();
+      render();
+      toast("完了を取り消しました");
+    });
+
+    document.getElementById("addCopingBtn").addEventListener("click", () => {
+      const mood = document.getElementById("copingMood").value;
+      const input = document.getElementById("copingInput");
+      const text = input.value.trim();
+      if (!text) return;
+      state.copings[mood].push(text);
+      input.value = "";
+      saveState();
+      render();
+      toast("コーピングを追加しました");
+    });
+
+    document.querySelectorAll("nav.bottom button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll("nav.bottom button").forEach(b => b.classList.toggle("active", b === btn));
+        document.querySelectorAll(".tab").forEach(sec => sec.classList.toggle("hidden", sec.id !== `tab-${target}`));
+      });
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `my-room-care-${todayStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("importBtn").addEventListener("click", () => {
+      document.getElementById("importFile").click();
+    });
+
+    document.getElementById("importFile").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        state = { ...defaultState(), ...data };
+        saveState();
+        render();
+        toast("データを復元しました");
+      } catch {
+        toast("JSONの読み込みに失敗しました");
+      }
+      e.target.value = "";
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      if (!confirm("保存された気分・タスク・家具をすべて削除しますか？")) return;
+      localStorage.removeItem(STORAGE_KEY);
+      state = defaultState();
+      lastUndo = null;
+      render();
+      toast("全データを削除しました");
+    });
+
+    render();
+  </script>
+</body>
+</html>
